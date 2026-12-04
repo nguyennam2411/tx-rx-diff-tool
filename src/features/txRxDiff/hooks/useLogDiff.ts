@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { CompareStatus, LogStats, MergedTxRow } from '../../../types/log';
 import { groupTransactions, mergeGroupedLogs } from '../core/grouper';
 import { buildMergedRows } from '../core/merger';
 import { parseLog } from '../core/parser';
-import type { CompareStatus, LogStats, MergedTxRow } from '../types/log';
 
 export interface UseLogDiffReturn {
   leftLogText: string;
@@ -22,6 +22,7 @@ export interface UseLogDiffReturn {
   stats: LogStats;
   swapLogs: () => void;
   clearLogs: () => void;
+  resetFilters: () => void;
 }
 
 /**
@@ -138,6 +139,11 @@ export function useLogDiff(): UseLogDiffReturn {
     setHideNoData(false);
   }, []);
 
+  const resetFilters = useCallback(() => {
+    setStatusFilter('ALL');
+    setHideNoData(false);
+  }, []);
+
   return {
     leftLogText,
     setLeftLogText,
@@ -156,5 +162,6 @@ export function useLogDiff(): UseLogDiffReturn {
     stats,
     swapLogs,
     clearLogs,
+    resetFilters,
   };
 }

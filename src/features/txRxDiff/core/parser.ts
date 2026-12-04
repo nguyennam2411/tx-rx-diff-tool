@@ -1,10 +1,9 @@
-import type { RawTransaction } from '../types/log';
-import { normalizeHex } from '../utils/hex';
+import type { RawTransaction } from '../../../types/log';
+import { normalizeHex } from '../../../utils/hex';
 
 /**
- * Matches `[InnovaSDK] TX: <hex>` or `[InnovaSDK] RX: <hex>` log lines.
+ * Matches `TX: <hex>` or `RX: <hex>` log lines.
  */
-// const INNOVA_LOG_REGEX = /\[InnovaSDK\]\s+(TX|RX):\s*([0-9a-fA-F]+)/i;
 const INNOVA_LOG_REGEX = /\b(TX|RX)\s*:\s*([0-9a-fA-F]{2,})\b/i;
 
 /**

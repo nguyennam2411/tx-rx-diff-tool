@@ -1,4 +1,4 @@
-import type { GroupedTx, RawTransaction, RxVariant } from '../types/log';
+import type { GroupedTx, RawTransaction, RxVariant } from '../../../types/log';
 
 /**
  * Paired TX entry produced by a Full Outer Join across Left and Right grouped logs.
@@ -11,10 +11,6 @@ export interface MergedTxEntry {
 
 /**
  * Group transactions by identical normalized `tx` within a single log.
- *
- * Preserves first-appearance order of `tx` keys via `Map` insertion order,
- * counts total occurrences, records original 1-based line numbers, and aggregates
- * distinct `rxFull` variants with their individual `count`, `rxChunks`, and `lineNumbers`.
  */
 export function groupTransactions(
   transactions: RawTransaction[],
@@ -68,10 +64,6 @@ export function groupTransactions(
 
 /**
  * Perform a Full Outer Join on `tx` keys between Left and Right grouped logs.
- *
- * Preserves the natural appearance order of `TX` commands: iterates through
- * Left keys in order while interleaving Right-only keys at their relative
- * position before each matching shared anchor, then appends remaining Right-only keys.
  */
 export function mergeGroupedLogs(
   leftMap: Map<string, GroupedTx>,

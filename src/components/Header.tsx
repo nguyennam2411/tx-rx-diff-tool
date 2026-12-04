@@ -1,81 +1,121 @@
-import { Download, FileText, FlaskConical, Trash2 } from 'lucide-react';
+import { Download, FileText, FolderGit2, Layers, Trash2 } from 'lucide-react';
+import { LABELS } from '../config/labels';
+import { THEME } from '../config/theme';
+
+export type AppTab = 'single' | 'folder';
 
 interface HeaderProps {
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
   hasData: boolean;
   hasRows: boolean;
-  onLoadSample: () => void;
   onClearAll: () => void;
   onExportMarkdown: () => void;
   onExportCsv: () => void;
 }
 
 export function Header({
+  activeTab,
+  onTabChange,
   hasData,
   hasRows,
-  onLoadSample,
   onClearAll,
   onExportMarkdown,
   onExportCsv,
 }: HeaderProps) {
+  const isFolderTab = activeTab === 'folder';
+
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold tracking-tight text-white">
-            TX/RX
+    <header className={THEME.surface.header}>
+      <div
+        className={`${THEME.layout.container} flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 xl:flex-nowrap`}
+      >
+        {/* Brand + Title */}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={`flex h-9 w-9 shrink-0 items-center justify-center ${THEME.surface.logoBox}`}>
+            {LABELS.app.logoText}
           </div>
-          <div>
-            <h1 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
-              TX-RX Diff Tool
-            </h1>
-            <p className="text-xs text-slate-500">
-              So sánh kết quả RX theo từng cặp TX
+          <div className="min-w-0">
+            <h1 className={THEME.typography.appTitle}>{LABELS.app.title}</h1>
+            <p className={`truncate ${THEME.typography.bodyMuted}`}>
+              {isFolderTab ? LABELS.app.subtitles.folder : LABELS.app.subtitles.single}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* 2-Tab Mode Switcher */}
+        <nav
+          aria-label={LABELS.app.modeAriaLabel}
+          className={`inline-flex shrink-0 ${THEME.button.tabGroup}`}
+        >
           <button
             type="button"
-            onClick={onLoadSample}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
+            onClick={() => onTabChange('single')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 whitespace-nowrap transition ${THEME.typography.button} ${
+              !isFolderTab ? THEME.button.tabActive : THEME.button.tabInactive
+            }`}
           >
-            <FlaskConical className="h-3.5 w-3.5" />
-            Nạp log mẫu
+            <Layers className="h-3.5 w-3.5" />
+            {LABELS.app.tabs.single}
           </button>
+          <button
+            type="button"
+            onClick={() => onTabChange('folder')}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 whitespace-nowrap transition ${THEME.typography.button} ${
+              isFolderTab ? THEME.button.tabActive : THEME.button.tabInactive
+            }`}
+          >
+            <FolderGit2 className="h-3.5 w-3.5" />
+            {LABELS.app.tabs.folder}
+          </button>
+        </nav>
 
+        {/* Actions */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onClearAll}
             disabled={!hasData}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+            className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 ${THEME.typography.button} ${THEME.button.secondaryLight}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Xóa tất cả
+            {LABELS.app.actions.clearAll}
           </button>
 
           <div className="h-5 w-px bg-slate-200" aria-hidden="true" />
 
-          <div className="inline-flex rounded-md shadow-xs" role="group" aria-label="Export report">
+          <div
+            className="inline-flex rounded-md shadow-xs"
+            role="group"
+            aria-label={LABELS.app.actions.exportGroupAria}
+          >
             <button
               type="button"
               onClick={onExportMarkdown}
               disabled={!hasRows}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-l-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
-              title="Tải báo cáo định dạng Markdown (.md)"
+              className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 ${THEME.typography.button} ${THEME.button.exportLeft}`}
+              title={
+                isFolderTab
+                  ? LABELS.app.actions.exportFolderMdTitle
+                  : LABELS.app.actions.exportSingleMdTitle
+              }
             >
               <FileText className="h-3.5 w-3.5 text-slate-500" />
-              Export Markdown
+              {LABELS.app.actions.exportMarkdown}
             </button>
             <button
               type="button"
               onClick={onExportCsv}
               disabled={!hasRows}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-r-md border border-l-0 border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
-              title="Tải báo cáo định dạng CSV (.csv)"
+              className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 ${THEME.typography.button} ${THEME.button.exportRight}`}
+              title={
+                isFolderTab
+                  ? LABELS.app.actions.exportFolderCsvTitle
+                  : LABELS.app.actions.exportSingleCsvTitle
+              }
             >
               <Download className="h-3.5 w-3.5 text-slate-500" />
-              CSV
+              {LABELS.app.actions.exportCsv}
             </button>
           </div>
         </div>

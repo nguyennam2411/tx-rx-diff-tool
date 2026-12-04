@@ -3,8 +3,8 @@ import type {
   CompareStatus,
   GroupedTx,
   MergedTxRow,
-} from '../types/log';
-import { isEmptyRxPacket, normalizeHex, splitHexBytes } from '../utils/hex';
+} from '../../../types/log';
+import { isEmptyRxPacket, normalizeHex, splitHexBytes } from '../../../utils/hex';
 import type { MergedTxEntry } from './grouper';
 
 /**
@@ -48,9 +48,6 @@ export function diffBytesByPosition(
   return parts;
 }
 
-/**
- * Check whether an entire GroupedTx only produced empty / no-data RX packets.
- */
 function isGroupNoData(group: GroupedTx): boolean {
   if (group.variants.length === 0) {
     return true;
@@ -58,9 +55,6 @@ function isGroupNoData(group: GroupedTx): boolean {
   return group.variants.every((variant) => isEmptyRxPacket(variant.rxFull));
 }
 
-/**
- * Check whether a GroupedTx contains at least one empty / no-data RX packet.
- */
 function hasGroupEmptyRx(group: GroupedTx): boolean {
   if (group.variants.length === 0) {
     return true;
@@ -69,10 +63,7 @@ function hasGroupEmptyRx(group: GroupedTx): boolean {
 }
 
 /**
- * Build merged rows using Conditional Compare:
- * - Only runs byte-by-byte comparison when both Tool A and Tool B have exactly 1 RX variant.
- * - Marks `MULTI_VARIANT` (no byte diff) if both sides have the TX and either side has 2+ RX variants.
- * - Marks `ONLY_LEFT` / `ONLY_RIGHT` (no byte diff) when only one side sent the TX.
+ * Build merged rows using Conditional Compare.
  */
 export function buildMergedRows(mergedEntries: MergedTxEntry[]): MergedTxRow[] {
   return mergedEntries.map((entry) => {

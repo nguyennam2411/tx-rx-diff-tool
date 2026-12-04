@@ -1,42 +1,10 @@
-import type { MergedTxRow, RxVariant } from '../types/log';
-
-function getReportTimestamp(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-}
-
-function triggerBrowserDownload(
-  content: string,
-  filename: string,
-  mimeType: string,
-): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') {
-    return;
-  }
-
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
-}
-
-function escapeMarkdownCell(value: string): string {
-  return value.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-}
-
-function escapeCsvCell(value: string): string {
-  if (/[",\r\n]/.test(value)) {
-    return `"${value.replace(/"/g, '""')}"`;
-  }
-  return value;
-}
+import type { MergedTxRow, RxVariant } from '../../../types/log';
+import {
+  escapeCsvCell,
+  escapeMarkdownCell,
+  getReportTimestamp,
+  triggerBrowserDownload,
+} from '../../../utils/exportHelpers';
 
 function formatVariantPayload(variant: RxVariant): string {
   if (variant.rxFull === '') {
@@ -62,8 +30,7 @@ function formatRxSummary(variants: RxVariant[] | undefined): string {
 }
 
 /**
- * Build a GitHub-Flavored Markdown report string with columns:
- * `Status`, `TX`, `RX — Tool A`, and `RX — Tool B`.
+ * Build a GitHub-Flavored Markdown report string for TX-RX comparisons.
  */
 export function generateMarkdownReport(rows: MergedTxRow[]): string {
   let matchCount = 0;
@@ -119,8 +86,7 @@ export function generateMarkdownReport(rows: MergedTxRow[]): string {
 }
 
 /**
- * Build a UTF-8 CSV report string with columns:
- * `Status`, `TX`, `RX — Tool A`, and `RX — Tool B`.
+ * Build a UTF-8 CSV report string for TX-RX comparisons.
  */
 export function generateCsvReport(rows: MergedTxRow[]): string {
   const headers = ['Status', 'TX', 'RX — Tool A', 'RX — Tool B'];
@@ -139,10 +105,6 @@ export function generateCsvReport(rows: MergedTxRow[]): string {
   return `\uFEFF${csvLines.join('\r\n')}`;
 }
 
-/**
- * Generate a Markdown report and trigger a browser download.
- * Returns the generated Markdown string.
- */
 export function exportToMarkdown(
   rows: MergedTxRow[],
   filename = `tx-rx-report-${getReportTimestamp()}.md`,
@@ -152,10 +114,6 @@ export function exportToMarkdown(
   return content;
 }
 
-/**
- * Generate a CSV report and trigger a browser download.
- * Returns the generated CSV string.
- */
 export function exportToCsv(
   rows: MergedTxRow[],
   filename = `tx-rx-report-${getReportTimestamp()}.csv`,
