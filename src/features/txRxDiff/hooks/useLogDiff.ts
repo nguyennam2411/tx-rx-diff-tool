@@ -66,6 +66,7 @@ export interface UseLogDiffReturn {
   stats: LogStats;
   keywordSearch: UseKeywordSearchReturn;
   focusRequest: TableFocusRequest | null;
+  clearFocusRequest: () => void;
   swapLogs: () => void;
   clearLogs: () => void;
   resetFilters: () => void;
@@ -177,10 +178,15 @@ export function useLogDiff(): UseLogDiffReturn {
     }));
   }, []);
 
+  const clearFocusRequest = useCallback(() => {
+    setFocusRequest(null);
+  }, []);
+
   const keywordSearch = useKeywordSearch({
     items: filteredRows,
     inspectItem: inspectTxRxRowKeyword,
     onNavigate: handleNavigateToRow,
+    onResetNavigation: clearFocusRequest,
   });
   const { handleKeywordChange, resetCursor } = keywordSearch;
 
@@ -189,6 +195,7 @@ export function useLogDiff(): UseLogDiffReturn {
     setRightLogText(leftLogText);
     setLeftFileName(rightFileName);
     setRightFileName(leftFileName);
+    setFocusRequest(null);
   }, [leftLogText, rightLogText, leftFileName, rightFileName]);
 
   const clearLogs = useCallback(() => {
@@ -227,6 +234,7 @@ export function useLogDiff(): UseLogDiffReturn {
     stats,
     keywordSearch,
     focusRequest,
+    clearFocusRequest,
     swapLogs,
     clearLogs,
     resetFilters,

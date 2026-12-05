@@ -27,11 +27,16 @@ export function App() {
   );
   const isFolderTab = activeTab === 'folder';
 
+  const handleTabChange = (nextTab: AppTab) => {
+    setActiveTab(nextTab);
+    single.clearFocusRequest();
+  };
+
   return (
     <div className={THEME.layout.appBg}>
       <Header
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         hasData={isFolderTab ? folder.hasFolderData : hasSingleData}
         hasRows={
           isFolderTab

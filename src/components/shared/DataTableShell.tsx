@@ -41,6 +41,7 @@ export function DataTableShell<T>({
   const [prevItems, setPrevItems] = useState(items);
   const [prevFocusRequest, setPrevFocusRequest] = useState<TableFocusRequest | null>(null);
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const lastScrolledNonceRef = useRef<number | null>(null);
 
   if (items !== prevItems) {
     setPrevItems(items);
@@ -60,13 +61,25 @@ export function DataTableShell<T>({
   const startIdx = (safePage - 1) * pageSize;
 
   useEffect(() => {
-    if (!focusRequest || focusRequest.index < 0 || focusRequest.index >= items.length) {
+    if (
+      !focusRequest ||
+      focusRequest.nonce === lastScrolledNonceRef.current ||
+      focusRequest.index < 0 ||
+      focusRequest.index >= items.length
+    ) {
+      return;
+    }
+    const targetPage = Math.floor(focusRequest.index / pageSize) + 1;
+    if (safePage !== targetPage) {
       return;
     }
     const relativeIdx = focusRequest.index - startIdx;
     const rowEl = tbodyRef.current?.children.item(relativeIdx) as HTMLElement | null;
-    rowEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [focusRequest, startIdx, items.length]);
+    if (rowEl) {
+      lastScrolledNonceRef.current = focusRequest.nonce;
+      rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [focusRequest, items.length, pageSize, safePage, startIdx]);
 
   if (items.length === 0) {
     return (

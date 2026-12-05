@@ -11,6 +11,7 @@ interface UseKeywordSearchOptions<T> {
     trimmedKeyword: string,
   ) => { id: string | number; hasLeft: boolean; hasRight: boolean };
   onNavigate?: (visibleIdx: number) => void;
+  onResetNavigation?: () => void;
 }
 
 export interface UseKeywordSearchReturn {
@@ -34,16 +35,19 @@ export function useKeywordSearch<T>({
   items,
   inspectItem,
   onNavigate,
+  onResetNavigation,
 }: UseKeywordSearchOptions<T>): UseKeywordSearchReturn {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeMatchCursor, setActiveMatchCursor] = useState(0);
 
   const lastAutoScrolledKeywordRef = useRef('');
   const onNavigateRef = useRef(onNavigate);
+  const onResetNavigationRef = useRef(onResetNavigation);
 
   useEffect(() => {
     onNavigateRef.current = onNavigate;
-  }, [onNavigate]);
+    onResetNavigationRef.current = onResetNavigation;
+  }, [onNavigate, onResetNavigation]);
 
   const trimmedKeyword = searchQuery.trim();
 
@@ -80,6 +84,7 @@ export function useKeywordSearch<T>({
     setSearchQuery(value);
     setActiveMatchCursor(0);
     lastAutoScrolledKeywordRef.current = '';
+    onResetNavigationRef.current?.();
   }, []);
 
   const jumpToKeyword = useCallback(
@@ -111,6 +116,7 @@ export function useKeywordSearch<T>({
 
   const resetCursor = useCallback(() => {
     setActiveMatchCursor(0);
+    onResetNavigationRef.current?.();
   }, []);
 
   const activeMatchVisibleIdx = activeTarget ? activeTarget.visibleIdx : -1;
