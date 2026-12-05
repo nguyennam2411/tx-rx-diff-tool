@@ -1,4 +1,4 @@
-import { Clock, Eye } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DataTableShell } from '../../../components/shared/DataTableShell';
 import { DiffHighlightsList } from '../../../components/shared/DiffHighlightsList';
@@ -19,16 +19,12 @@ import type {
 interface FolderReportTableProps {
   report: FolderReport | null;
   hasAnyFolder: boolean;
-  ignoreTimestamp: boolean;
-  onToggleIgnoreTimestamp: () => void;
   onSelectItem: (item: FolderCompareItem) => void;
 }
 
 export function FolderReportTable({
   report,
   hasAnyFolder,
-  ignoreTimestamp,
-  onToggleIgnoreTimestamp,
   onSelectItem,
 }: FolderReportTableProps) {
   const [statusFilter, setStatusFilter] = useState<PairCompareStatus | 'ALL'>('ALL');
@@ -89,27 +85,11 @@ export function FolderReportTable({
           </div>
         }
         rightToolbar={
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onToggleIgnoreTimestamp}
-              title={LABELS.folderDiff.ignoreTimestampTitle}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 transition ${THEME.typography.button} ${
-                ignoreTimestamp
-                  ? THEME.button.activeFilter
-                  : THEME.button.inactiveToggleSubtle
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" />
-              {LABELS.folderDiff.ignoreTimestampLabel}
-            </button>
-
-            <SearchInput
-              value={searchQuery}
-              onChange={setSearchQuery}
-              placeholder={LABELS.folderDiff.searchPlaceholder}
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder={LABELS.folderDiff.searchPlaceholder}
+          />
         }
       />
 

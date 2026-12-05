@@ -20,7 +20,6 @@ export function buildFolderReport(
   folderNameA: string,
   folderNameB: string,
   pairs: MatchedFilePair[],
-  ignoreTimestamp = true,
 ): FolderReport {
   let matchedCount = 0;
   let diffCount = 0;
@@ -31,7 +30,6 @@ export function buildFolderReport(
     const analysis = compareFullLogs(
       pair.left?.content ?? null,
       pair.right?.content ?? null,
-      ignoreTimestamp,
     );
 
     switch (analysis.status) {
@@ -66,7 +64,6 @@ export function buildFolderReport(
   return {
     folderNameA,
     folderNameB,
-    ignoreTimestamp,
     totalPairs: items.length,
     matchedCount,
     diffCount,
@@ -83,7 +80,6 @@ export function generateFolderMarkdownReport(report: FolderReport): string {
     '',
     `- **${LABELS.sides.folderA}:** \`${report.folderNameA}\``,
     `- **${LABELS.sides.folderB}:** \`${report.folderNameB}\``,
-    `- **${reportCopy.ignoreTimestampLabel}** ${report.ignoreTimestamp ? reportCopy.enabled : reportCopy.disabled}`,
     `- **${reportCopy.totalPairsLabel}** ${report.totalPairs}`,
     `- **MATCH:** ${report.matchedCount}`,
     `- **DIFF:** ${report.diffCount}`,
@@ -123,7 +119,6 @@ export function generateFolderCsvReport(report: FolderReport): string {
     const cells = [
       String(idx + 1),
       item.status,
-      report.ignoreTimestamp ? reportCopy.csvYes : reportCopy.csvNo,
       item.vehicleName,
       item.vin ?? '',
       item.leftFile?.fileName ?? '',

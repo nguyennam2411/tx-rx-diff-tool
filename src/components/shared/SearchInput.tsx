@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { Search, X } from 'lucide-react';
 import { LABELS } from '../../config/labels';
 import { THEME } from '../../config/theme';
@@ -7,6 +8,7 @@ interface SearchInputProps {
   onChange: (value: string) => void;
   placeholder: string;
   className?: string;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
 
 /**
@@ -17,6 +19,7 @@ export function SearchInput({
   onChange,
   placeholder,
   className = 'min-w-[240px] sm:w-72',
+  onKeyDown,
 }: SearchInputProps) {
   return (
     <div className={`relative ${className}`}>
@@ -25,6 +28,7 @@ export function SearchInput({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onKeyDown={onKeyDown}
         placeholder={placeholder}
         className={THEME.input.search}
       />

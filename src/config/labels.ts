@@ -80,6 +80,15 @@ export const LABELS = {
     defaultEmptyFilter: 'Không có dữ liệu nào khớp với bộ lọc hiện tại.',
   },
 
+  keywordSearch: {
+    matchSummaryTemplate: 'Khớp: {total} {unit} (A: {left} | B: {right})',
+    counterTemplate: '{current}/{total}',
+    prevTitle: 'Kết quả khớp trước (Shift+Enter)',
+    nextTitle: 'Kết quả khớp tiếp theo (Enter)',
+    prevSymbol: '▲',
+    nextSymbol: '▼',
+  },
+
   singleDiff: {
     panelCollapse: 'Thu gọn khung nhập log',
     panelExpand: 'Mở rộng khung nhập log',
@@ -97,6 +106,8 @@ export const LABELS = {
     hideNoDataLabel: 'Ẩn No Data',
     txColumn: 'TX COMMAND',
     rowUnit: 'lệnh TX',
+    keywordUnit: 'TX',
+    keywordSearchPlaceholder: 'Tìm TX/RX (VD: ae 03, ea45, NO DATA)...',
     emptyFilter: 'Không có lệnh TX nào khớp với bộ lọc hiện tại.',
     emptyInputTitle:
       'Dán nội dung log hoặc kéo thả file .log / .txt vào 2 khung phía trên để bắt đầu đối chiếu.',
@@ -141,9 +152,6 @@ export const LABELS = {
     dropzoneEmptyHint: 'Bấm "Chọn folder" hoặc kéo thả các file/folder vào đây...',
     metaTemplate: '{count} file (.txt, .log)',
     filterHint: 'Tự động ghép cặp theo tên xe / VIN và so sánh toàn bộ nội dung log',
-    ignoreTimestampLabel: 'Bỏ qua Timestamp',
-    ignoreTimestampTitle:
-      'Bỏ qua ngày giờ đầu dòng (YYYY-MM-DD HH:mm:ss.SSS, [HH:mm:ss.SSS]) khi so sánh để tránh báo lệch giả',
     searchPlaceholder: 'Tìm tên xe, VIN hoặc tên file...',
     emptyTitle:
       'Chọn Folder A và Folder B hoặc kéo thả file vào 2 khung phía trên để bắt đầu đối chiếu.',
@@ -168,15 +176,19 @@ export const LABELS = {
     modifiedLines: 'Sửa đổi',
     onlyALines: 'Chỉ có bên A',
     onlyBLines: 'Chỉ có bên B',
-    searchPlaceholder: 'Tìm nội dung dòng log...',
     prevDiffTitle: 'Nhảy tới điểm lệch trước',
     nextDiffTitle: 'Nhảy tới điểm lệch tiếp theo',
     prevDiffLabel: 'Lệch trước',
     nextDiffLabel: 'Lệch tiếp',
-    leftPaneHeader: 'File A (Trái)',
-    rightPaneHeader: 'File B (Phải)',
+    leftPaneHeader: 'File A ',
+    rightPaneHeader: 'File B ',
     emptyMatchedDiff: 'Hai file giống nhau hoàn toàn theo cấu hình so sánh hiện tại.',
-    emptyFiltered: 'Không có dòng log nào khớp với bộ lọc hiện tại.',
+    emptyFiltered: 'Không có dòng log nào khớp với trạng thái lọc hiện tại.',
+    toggleDiffColorsLabel: 'Highlight',
+    toggleDiffColorsTitle:
+      'Bật/tắt tô 3 màu sai lệch (Đỏ / Xanh / Vàng) để giảm rối mắt khi đọc hoặc tìm keyword',
+    keywordUnit: 'dòng',
+    keywordSearchPlaceholder: 'Tìm keyword trong log (VD: OBD DTCs, ERROR, EPS)...',
     lineCountTemplate: '{count} dòng',
     onlySideSummaryTemplate: 'Chỉ có {side} • {count} dòng',
     highlights: {
@@ -184,13 +196,9 @@ export const LABELS = {
       onlyATemplate: 'Chỉ có A: {count} dòng',
       onlyBTemplate: 'Chỉ có B: {count} dòng',
     },
-    compareMode: {
-      ignoredTimestamp: 'đã bỏ qua timestamp',
-      exactRaw: 'so sánh nguyên mẫu',
-    },
     summary: {
-      matchedTemplate: 'Giống nhau 100% ({count} dòng • {mode})',
-      diffTemplate: 'Khác {diffCount} vị trí • A: {linesA} dòng / B: {linesB} dòng ({mode})',
+      matchedTemplate: 'Giống nhau 100% ({count} dòng)',
+      diffTemplate: 'Khác {diffCount} vị trí • A: {linesA} dòng / B: {linesB} dòng',
     },
   },
 
@@ -204,17 +212,11 @@ export const LABELS = {
     },
     folder: {
       markdownTitle: '# Báo cáo So sánh 2 Folder',
-      ignoreTimestampLabel: 'Bỏ qua Timestamp đầu dòng:',
-      enabled: 'BẬT',
-      disabled: 'TẮT',
       totalPairsLabel: 'Tổng cặp / file:',
       summaryColHeader: 'Tóm tắt',
-      csvYes: 'YES',
-      csvNo: 'NO',
       csvHeaders: [
         'Index',
         'Status',
-        'Ignore Timestamp',
         'Vehicle / File Key',
         'VIN',
         'File A',

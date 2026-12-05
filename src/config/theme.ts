@@ -124,7 +124,14 @@ export const THEME = {
       modifiedDot: 'bg-amber-500',
       onlyADot: 'bg-rose-500',
       onlyBDot: 'bg-emerald-500',
+      diffFocusRow: 'ring-2 ring-slate-900 ring-inset',
     },
+  },
+
+  keywordSearch: {
+    matchToken: 'rounded-xs bg-sky-200 px-0.5 font-semibold text-sky-950 ring-1 ring-sky-400/80',
+    activeRow: 'bg-sky-50/70 ring-2 ring-sky-600 ring-inset',
+    counterBadge: 'rounded border border-slate-200 bg-slate-50 px-2 py-1 text-slate-700',
   },
 
   feedback: {

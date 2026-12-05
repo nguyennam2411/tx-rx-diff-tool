@@ -66,17 +66,12 @@ function mergeSegments(segments: InlineDiffSegment[]): InlineDiffSegment[] {
 function buildModifiedLineSegments(
   rawLineA: string,
   rawLineB: string,
-  ignoreTimestamp: boolean,
 ): {
   segmentsA: InlineDiffSegment[];
   segmentsB: InlineDiffSegment[];
 } {
-  const splitA = ignoreTimestamp
-    ? splitLeadingTimestamp(rawLineA)
-    : { prefix: '', body: rawLineA };
-  const splitB = ignoreTimestamp
-    ? splitLeadingTimestamp(rawLineB)
-    : { prefix: '', body: rawLineB };
+  const splitA = splitLeadingTimestamp(rawLineA);
+  const splitB = splitLeadingTimestamp(rawLineB);
 
   const wordChanges = diffWordsWithSpace(splitA.body, splitB.body);
   const rawSegsA: InlineDiffSegment[] = splitA.prefix
@@ -233,12 +228,11 @@ function createSingleSideResult(
 
 /**
  * Perform full-log aligned line-by-line & inline word diff on two log files,
- * keeping 100% of original lines while optionally ignoring leading timestamps.
+ * keeping 100% of original lines while automatically ignoring leading timestamps during comparison.
  */
 export function compareFullLogs(
   contentA: string | null,
   contentB: string | null,
-  ignoreTimestamp: boolean,
 ): {
   status: PairCompareStatus;
   summaryText: string;
@@ -255,12 +249,8 @@ export function compareFullLogs(
     return createSingleSideResult(rawB, 'right');
   }
 
-  const keysA = ignoreTimestamp
-    ? rawA.map((line) => splitLeadingTimestamp(line).body)
-    : rawA;
-  const keysB = ignoreTimestamp
-    ? rawB.map((line) => splitLeadingTimestamp(line).body)
-    : rawB;
+  const keysA = rawA.map((line) => splitLeadingTimestamp(line).body);
+  const keysB = rawB.map((line) => splitLeadingTimestamp(line).body);
 
   const lineChanges = diffArrays(keysA, keysB);
   const rows: FullLogDiffRow[] = [];
@@ -306,11 +296,7 @@ export function compareFullLogs(
   const pushModified = (idxA: number, idxB: number) => {
     const lineA = rawA[idxA];
     const lineB = rawB[idxB];
-    const { segmentsA, segmentsB } = buildModifiedLineSegments(
-      lineA,
-      lineB,
-      ignoreTimestamp,
-    );
+    const { segmentsA, segmentsB } = buildModifiedLineSegments(lineA, lineB);
 
     modifiedCount++;
     rows.push({
@@ -435,20 +421,15 @@ export function compareFullLogs(
   }
 
   const status: PairCompareStatus = diffCount === 0 ? 'MATCH' : 'DIFF';
-  const compareModeNote = ignoreTimestamp
-    ? LABELS.fullLogDiff.compareMode.ignoredTimestamp
-    : LABELS.fullLogDiff.compareMode.exactRaw;
   const summaryText =
     status === 'MATCH'
       ? formatLabel(LABELS.fullLogDiff.summary.matchedTemplate, {
           count: rawA.length.toLocaleString(),
-          mode: compareModeNote,
         })
       : formatLabel(LABELS.fullLogDiff.summary.diffTemplate, {
           diffCount: diffCount.toLocaleString(),
           linesA: rawA.length.toLocaleString(),
           linesB: rawB.length.toLocaleString(),
-          mode: compareModeNote,
         });
 
   return {

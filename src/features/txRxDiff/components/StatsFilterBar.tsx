@@ -1,9 +1,11 @@
 import { EyeOff } from 'lucide-react';
 import { FilterStatsBar } from '../../../components/shared/FilterStatsBar';
 import type { FilterStatCard } from '../../../components/shared/FilterStatsBar';
+import { KeywordSearchBar } from '../../../components/shared/KeywordSearchBar';
 import { createStatusFilterCard } from '../../../components/shared/statusMeta';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
+import type { UseKeywordSearchReturn } from '../../../hooks/useKeywordSearch';
 import type { CompareStatus, LogStats } from '../../../types/log';
 
 interface StatsFilterBarProps {
@@ -12,6 +14,7 @@ interface StatsFilterBarProps {
   onStatusFilterChange: (status: CompareStatus | 'ALL') => void;
   hideNoData: boolean;
   onHideNoDataChange: (hide: boolean) => void;
+  keywordSearch: UseKeywordSearchReturn;
 }
 
 export function StatsFilterBar({
@@ -20,6 +23,7 @@ export function StatsFilterBar({
   onStatusFilterChange,
   hideNoData,
   onHideNoDataChange,
+  keywordSearch,
 }: StatsFilterBarProps) {
   const cards: FilterStatCard<CompareStatus | 'ALL'>[] = [
     {
@@ -39,7 +43,10 @@ export function StatsFilterBar({
     <FilterStatsBar<CompareStatus | 'ALL'>
       cards={cards}
       activeKey={statusFilter}
-      onSelect={onStatusFilterChange}
+      onSelect={(next) => {
+        onStatusFilterChange(next);
+        keywordSearch.resetCursor();
+      }}
       gridClassName="grid-cols-2 md:grid-cols-3 xl:grid-cols-6"
       leftToolbar={
         <span className={THEME.typography.bodyMuted}>
@@ -49,7 +56,10 @@ export function StatsFilterBar({
       rightToolbar={
         <button
           type="button"
-          onClick={() => onHideNoDataChange(!hideNoData)}
+          onClick={() => {
+            onHideNoDataChange(!hideNoData);
+            keywordSearch.resetCursor();
+          }}
           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 transition ${THEME.typography.button} ${
             hideNoData
               ? THEME.button.activeFilter
@@ -60,6 +70,13 @@ export function StatsFilterBar({
           <EyeOff className="h-3.5 w-3.5" />
           {LABELS.singleDiff.hideNoDataLabel} ({stats.noData})
         </button>
+      }
+      bottomToolbar={
+        <KeywordSearchBar
+          search={keywordSearch}
+          unitLabel={LABELS.singleDiff.keywordUnit}
+          placeholder={LABELS.singleDiff.keywordSearchPlaceholder}
+        />
       }
     />
   );

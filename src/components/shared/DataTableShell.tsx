@@ -1,9 +1,14 @@
 import { ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LABELS } from '../../config/labels';
 import { THEME } from '../../config/theme';
 import { formatLabel } from '../../utils/format';
+
+export interface TableFocusRequest {
+  index: number;
+  nonce: number;
+}
 
 interface DataTableShellProps<T> {
   items: T[];
@@ -14,6 +19,7 @@ interface DataTableShellProps<T> {
   renderRow: (item: T, absoluteIndex: number) => ReactNode;
   emptyFilterMessage?: string;
   onResetFilters?: () => void;
+  focusRequest?: TableFocusRequest | null;
 }
 
 /**
@@ -29,14 +35,38 @@ export function DataTableShell<T>({
   renderRow,
   emptyFilterMessage = LABELS.pagination.defaultEmptyFilter,
   onResetFilters,
+  focusRequest = null,
 }: DataTableShellProps<T>) {
   const [page, setPage] = useState(1);
   const [prevItems, setPrevItems] = useState(items);
+  const [prevFocusRequest, setPrevFocusRequest] = useState<TableFocusRequest | null>(null);
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
 
   if (items !== prevItems) {
     setPrevItems(items);
     setPage(1);
   }
+
+  if (focusRequest !== prevFocusRequest) {
+    setPrevFocusRequest(focusRequest);
+    if (focusRequest && focusRequest.index >= 0 && focusRequest.index < items.length) {
+      const targetPage = Math.floor(focusRequest.index / pageSize) + 1;
+      setPage(targetPage);
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+
+  useEffect(() => {
+    if (!focusRequest || focusRequest.index < 0 || focusRequest.index >= items.length) {
+      return;
+    }
+    const relativeIdx = focusRequest.index - startIdx;
+    const rowEl = tbodyRef.current?.children.item(relativeIdx) as HTMLElement | null;
+    rowEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [focusRequest, startIdx, items.length]);
 
   if (items.length === 0) {
     return (
@@ -58,9 +88,6 @@ export function DataTableShell<T>({
     );
   }
 
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * pageSize;
   const pageItems = items.slice(startIdx, startIdx + pageSize);
 
   return (
@@ -70,7 +97,7 @@ export function DataTableShell<T>({
           <thead className={THEME.surface.tableStickyHead}>
             <tr className={THEME.typography.tableHeader}>{headerRow}</tr>
           </thead>
-          <tbody className={THEME.border.dividerY}>
+          <tbody ref={tbodyRef} className={THEME.border.dividerY}>
             {pageItems.map((item, idx) => renderRow(item, startIdx + idx))}
           </tbody>
         </table>

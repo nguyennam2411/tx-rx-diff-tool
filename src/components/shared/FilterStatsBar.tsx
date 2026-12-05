@@ -15,6 +15,7 @@ interface FilterStatsBarProps<T extends string> {
   gridClassName?: string;
   leftToolbar?: ReactNode;
   rightToolbar?: ReactNode;
+  bottomToolbar?: ReactNode;
 }
 
 /**
@@ -27,6 +28,7 @@ export function FilterStatsBar<T extends string>({
   gridClassName = 'grid-cols-2 md:grid-cols-3 xl:grid-cols-6',
   leftToolbar,
   rightToolbar,
+  bottomToolbar,
 }: FilterStatsBarProps<T>) {
   return (
     <section className={`flex flex-col gap-3 p-3 ${THEME.surface.card}`}>
@@ -65,6 +67,10 @@ export function FilterStatsBar<T extends string>({
           <div>{leftToolbar}</div>
           <div>{rightToolbar}</div>
         </div>
+      )}
+
+      {bottomToolbar && (
+        <div className={`pt-2.5 ${THEME.border.subtleTop}`}>{bottomToolbar}</div>
       )}
     </section>
   );

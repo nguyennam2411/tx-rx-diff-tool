@@ -1,15 +1,18 @@
 import { Fragment } from 'react';
 import { CopyButton } from '../../../components/shared/CopyButton';
+import { HighlightedText } from '../../../components/shared/HighlightedText';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
 import type { ByteDiffPart, GroupedTx, RxVariant } from '../../../types/log';
 import { formatLabel, formatLineNumbers } from '../../../utils/format';
-import { isEmptyRxPacket, splitHexBytes } from '../../../utils/hex';
+import { formatHexBytes, isEmptyRxPacket, splitHexBytes } from '../../../utils/hex';
+import { findHexKeywordRanges } from '../../../utils/keywordSearch';
 
 interface RxListCellProps {
   side: 'left' | 'right';
   group: GroupedTx | null;
   byteDiff: ByteDiffPart[] | null;
+  trimmedKeyword?: string;
 }
 
 type TokenKind = 'same' | 'removed' | 'added' | 'missing';
@@ -17,6 +20,7 @@ type TokenKind = 'same' | 'removed' | 'added' | 'missing';
 interface RenderedToken {
   byte: string;
   kind: TokenKind;
+  bytePosition: number | null;
   tooltip?: string;
 }
 
@@ -32,6 +36,80 @@ function getTokenClassName(kind: TokenKind): string {
     default:
       return THEME.diff.sameByte;
   }
+}
+
+function ChunkJoiner({ className }: { className: string }) {
+  return (
+    <span
+      className={`${className} inline-flex items-center px-1 font-bold select-none ${THEME.typography.microBadge} ${THEME.badge.chunkJoiner}`}
+      title={LABELS.singleDiff.rxChunkJoinerTitle}
+    >
+      +
+    </span>
+  );
+}
+
+function buildRenderedTokens(
+  byteDiff: ByteDiffPart[],
+  side: 'left' | 'right',
+): RenderedToken[] {
+  const isLeft = side === 'left';
+  const ownOnlyStatus = isLeft ? 'only_left' : 'only_right';
+  const tokenKind: TokenKind = isLeft ? 'removed' : 'added';
+  const diffTooltip = isLeft
+    ? LABELS.singleDiff.byteTooltips.diffLeft
+    : LABELS.singleDiff.byteTooltips.diffRight;
+  const onlyTooltip = isLeft
+    ? LABELS.singleDiff.byteTooltips.onlyLeft
+    : LABELS.singleDiff.byteTooltips.onlyRight;
+  const shorterTooltip = isLeft
+    ? LABELS.singleDiff.byteTooltips.shorterLeft
+    : LABELS.singleDiff.byteTooltips.shorterRight;
+
+  const hasBothNonEmpty =
+    byteDiff.some((p) => p.leftByte !== null) &&
+    byteDiff.some((p) => p.rightByte !== null);
+
+  const tokens: RenderedToken[] = [];
+  let byteCursor = 0;
+
+  for (const part of byteDiff) {
+    const ownByte = isLeft ? part.leftByte : part.rightByte;
+
+    if (ownByte !== null) {
+      const isModified = part.status === 'diff' || part.status === ownOnlyStatus;
+      if (!isModified) {
+        tokens.push({ byte: ownByte, kind: 'same', bytePosition: byteCursor++ });
+        continue;
+      }
+      tokens.push({
+        byte: ownByte,
+        kind: tokenKind,
+        bytePosition: byteCursor++,
+        tooltip:
+          part.status === 'diff'
+            ? formatLabel(diffTooltip, {
+                index: part.index,
+                left: part.leftByte ?? '',
+                right: part.rightByte ?? '',
+              })
+            : formatLabel(onlyTooltip, { index: part.index }),
+      });
+    } else if (hasBothNonEmpty) {
+      tokens.push({
+        byte: '--',
+        kind: 'missing',
+        bytePosition: null,
+        tooltip: formatLabel(shorterTooltip, {
+          index: part.index,
+          left: part.leftByte ?? '',
+          right: part.rightByte ?? '',
+        }),
+      });
+    }
+  }
+
+  return tokens;
 }
 
 interface VariantHeaderProps {
@@ -101,7 +179,12 @@ function VariantHeader({ variant, variantNumber, className = '' }: VariantHeader
   );
 }
 
-export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
+export function RxListCell({
+  side,
+  group,
+  byteDiff,
+  trimmedKeyword = '',
+}: RxListCellProps) {
   if (!group || group.variants.length === 0) {
     return (
       <span
@@ -127,74 +210,12 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
       }
     }
 
-    const tokens: RenderedToken[] = [];
-    const hasBothNonEmpty =
-      byteDiff.some((p) => p.leftByte !== null) &&
-      byteDiff.some((p) => p.rightByte !== null);
+    const tokens = buildRenderedTokens(byteDiff, side);
 
-    for (const part of byteDiff) {
-      if (side === 'left') {
-        if (part.leftByte !== null) {
-          if (part.status === 'diff' || part.status === 'only_left') {
-            tokens.push({
-              byte: part.leftByte,
-              kind: 'removed',
-              tooltip:
-                part.status === 'diff'
-                  ? formatLabel(LABELS.singleDiff.byteTooltips.diffLeft, {
-                      index: part.index,
-                      left: part.leftByte,
-                      right: part.rightByte ?? '',
-                    })
-                  : formatLabel(LABELS.singleDiff.byteTooltips.onlyLeft, {
-                      index: part.index,
-                    }),
-            });
-          } else {
-            tokens.push({ byte: part.leftByte, kind: 'same' });
-          }
-        } else if (hasBothNonEmpty) {
-          tokens.push({
-            byte: '--',
-            kind: 'missing',
-            tooltip: formatLabel(LABELS.singleDiff.byteTooltips.shorterLeft, {
-              index: part.index,
-              right: part.rightByte ?? '',
-            }),
-          });
-        }
-      } else {
-        if (part.rightByte !== null) {
-          if (part.status === 'diff' || part.status === 'only_right') {
-            tokens.push({
-              byte: part.rightByte,
-              kind: 'added',
-              tooltip:
-                part.status === 'diff'
-                  ? formatLabel(LABELS.singleDiff.byteTooltips.diffRight, {
-                      index: part.index,
-                      right: part.rightByte,
-                      left: part.leftByte ?? '',
-                    })
-                  : formatLabel(LABELS.singleDiff.byteTooltips.onlyRight, {
-                      index: part.index,
-                    }),
-            });
-          } else {
-            tokens.push({ byte: part.rightByte, kind: 'same' });
-          }
-        } else if (hasBothNonEmpty) {
-          tokens.push({
-            byte: '--',
-            kind: 'missing',
-            tooltip: formatLabel(LABELS.singleDiff.byteTooltips.shorterRight, {
-              index: part.index,
-              left: part.leftByte ?? '',
-            }),
-          });
-        }
-      }
-    }
+    const formattedRx = formatHexBytes(variant.rxFull);
+    const rxKeywordRanges = trimmedKeyword
+      ? findHexKeywordRanges(formattedRx, trimmedKeyword)
+      : [];
 
     return (
       <div className="flex flex-col gap-1.5">
@@ -203,24 +224,27 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
         {!isTimeout && (
           <div className={`flex flex-wrap items-center gap-y-1 leading-5 ${THEME.typography.codeInline}`}>
             {tokens.map((token, idx) => {
+              const pos = token.bytePosition;
+              const isKeywordByte =
+                pos !== null &&
+                rxKeywordRanges.some(
+                  ([s, e]) => s < pos * 3 + 2 && e > pos * 3,
+                );
               const showPlus =
-                token.kind !== 'missing' && chunkEndByteOffsets.has(idx + 1);
+                pos !== null && chunkEndByteOffsets.has(pos + 1);
+              const tokenColorClass = isKeywordByte
+                ? THEME.keywordSearch.matchToken
+                : getTokenClassName(token.kind);
+
               return (
                 <Fragment key={`${idx}-${token.byte}`}>
                   <span
-                    className={`mr-1 inline-flex w-6 items-center justify-center rounded py-0.5 ${getTokenClassName(token.kind)}`}
+                    className={`mr-1 inline-flex w-6 items-center justify-center rounded py-0.5 ${tokenColorClass}`}
                     title={token.tooltip}
                   >
                     {token.byte}
                   </span>
-                  {showPlus && (
-                    <span
-                      className={`mr-1.5 inline-flex items-center px-1 font-bold select-none ${THEME.typography.microBadge} ${THEME.badge.chunkJoiner}`}
-                      title={LABELS.singleDiff.rxChunkJoinerTitle}
-                    >
-                      +
-                    </span>
-                  )}
+                  {showPlus && <ChunkJoiner className="mr-1.5" />}
                 </Fragment>
               );
             })}
@@ -254,14 +278,13 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
               <div className={`flex flex-wrap items-center gap-y-0.5 leading-5 text-slate-800 break-all ${THEME.typography.codeInline}`}>
                 {variant.rxChunks.map((chunk, cIdx) => (
                   <Fragment key={`${cIdx}-${chunk}`}>
-                    <span>{splitHexBytes(chunk).join(' ')}</span>
+                    <HighlightedText
+                      text={formatHexBytes(chunk)}
+                      keyword={trimmedKeyword}
+                      isHex={true}
+                    />
                     {cIdx < variant.rxChunks.length - 1 && (
-                      <span
-                        className={`mx-1.5 inline-flex items-center px-1 font-bold select-none ${THEME.typography.microBadge} ${THEME.badge.chunkJoiner}`}
-                        title={LABELS.singleDiff.rxChunkJoinerTitle}
-                      >
-                        +
-                      </span>
+                      <ChunkJoiner className="mx-1.5" />
                     )}
                   </Fragment>
                 ))}

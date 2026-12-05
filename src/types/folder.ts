@@ -93,7 +93,6 @@ export interface FolderCompareItem {
 export interface FolderReport {
   folderNameA: string;
   folderNameB: string;
-  ignoreTimestamp: boolean;
   totalPairs: number;
   matchedCount: number;
   diffCount: number;

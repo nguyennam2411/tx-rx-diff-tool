@@ -1,6 +1,10 @@
 import { CopyButton } from '../../../components/shared/CopyButton';
-import { DataTableShell } from '../../../components/shared/DataTableShell';
+import {
+  DataTableShell,
+  type TableFocusRequest,
+} from '../../../components/shared/DataTableShell';
 import { EmptyStateCard } from '../../../components/shared/EmptyStateCard';
+import { HighlightedText } from '../../../components/shared/HighlightedText';
 import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { getStatusMeta } from '../../../components/shared/statusMeta';
 import { LABELS } from '../../../config/labels';
@@ -15,6 +19,9 @@ interface DiffTableProps {
   totalRowsCount: number;
   hasInput: boolean;
   onResetFilters: () => void;
+  trimmedKeyword?: string;
+  activeKeywordRowId?: string | number | null;
+  focusRequest?: TableFocusRequest | null;
 }
 
 export function DiffTable({
@@ -22,6 +29,9 @@ export function DiffTable({
   totalRowsCount,
   hasInput,
   onResetFilters,
+  trimmedKeyword = '',
+  activeKeywordRowId = null,
+  focusRequest = null,
 }: DiffTableProps) {
   if (!hasInput) {
     return (
@@ -51,6 +61,7 @@ export function DiffTable({
       itemLabel={LABELS.singleDiff.rowUnit}
       emptyFilterMessage={LABELS.singleDiff.emptyFilter}
       onResetFilters={onResetFilters}
+      focusRequest={focusRequest}
       headerRow={
         <>
           <th className={`w-[28%] px-3 py-2.5 ${THEME.border.cellRight}`}>
@@ -68,9 +79,15 @@ export function DiffTable({
         const statusMeta = getStatusMeta(row.status);
         const leftCount = row.left?.count ?? 0;
         const rightCount = row.right?.count ?? 0;
+        const isActiveKeywordRow = row.id === activeKeywordRowId;
 
         return (
-          <tr key={row.id} className={`align-top transition-colors ${statusMeta.rowTintClass}`}>
+          <tr
+            key={row.id}
+            className={`align-top transition-colors ${statusMeta.rowTintClass} ${
+              isActiveKeywordRow ? THEME.keywordSearch.activeRow : ''
+            }`}
+          >
             {/* Column 1: TX COMMAND */}
             <td className={`group/tx px-3 py-2.5 ${THEME.border.cellRight}`}>
               <div className="flex flex-col gap-1.5">
@@ -92,7 +109,11 @@ export function DiffTable({
                 <div
                   className={`${THEME.typography.codeInline} leading-relaxed font-medium text-slate-900 break-all`}
                 >
-                  {formatHexBytes(row.tx)}
+                  <HighlightedText
+                    text={formatHexBytes(row.tx)}
+                    keyword={trimmedKeyword}
+                    isHex={true}
+                  />
                 </div>
 
                 <div
@@ -129,6 +150,7 @@ export function DiffTable({
                 side="left"
                 group={row.left}
                 byteDiff={row.byteDiff}
+                trimmedKeyword={trimmedKeyword}
               />
             </td>
 
@@ -138,6 +160,7 @@ export function DiffTable({
                 side="right"
                 group={row.right}
                 byteDiff={row.byteDiff}
+                trimmedKeyword={trimmedKeyword}
               />
             </td>
           </tr>

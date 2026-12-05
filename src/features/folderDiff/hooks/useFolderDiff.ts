@@ -13,8 +13,6 @@ export interface UseFolderDiffReturn {
   folderNameB: string;
   entriesA: FolderFileEntry[];
   entriesB: FolderFileEntry[];
-  ignoreTimestamp: boolean;
-  toggleIgnoreTimestamp: () => void;
   hasFolderData: boolean;
   folderReport: FolderReport | null;
   selectedDetailItem: FolderCompareItem | null;
@@ -28,7 +26,7 @@ export interface UseFolderDiffReturn {
 }
 
 /**
- * React hook managing Batch Folder inputs, file matching, timestamp normalization option,
+ * React hook managing Batch Folder inputs, file matching,
  * full-log report aggregation, and detail modal selection.
  */
 export function useFolderDiff(): UseFolderDiffReturn {
@@ -36,7 +34,6 @@ export function useFolderDiff(): UseFolderDiffReturn {
   const [folderNameB, setFolderNameB] = useState('');
   const [entriesA, setEntriesA] = useState<FolderFileEntry[]>([]);
   const [entriesB, setEntriesB] = useState<FolderFileEntry[]>([]);
-  const [ignoreTimestamp, setIgnoreTimestamp] = useState(true);
   const [selectedPairId, setSelectedPairId] = useState<string | null>(null);
 
   const hasFolderData = entriesA.length > 0 || entriesB.length > 0;
@@ -50,9 +47,8 @@ export function useFolderDiff(): UseFolderDiffReturn {
       folderNameA || LABELS.sides.folderA,
       folderNameB || LABELS.sides.folderB,
       pairs,
-      ignoreTimestamp,
     );
-  }, [hasFolderData, entriesA, entriesB, folderNameA, folderNameB, ignoreTimestamp]);
+  }, [hasFolderData, entriesA, entriesB, folderNameA, folderNameB]);
 
   const selectedDetailItem = useMemo<FolderCompareItem | null>(() => {
     if (!selectedPairId || !folderReport) {
@@ -63,10 +59,6 @@ export function useFolderDiff(): UseFolderDiffReturn {
 
   const setSelectedDetailItem = useCallback((item: FolderCompareItem | null) => {
     setSelectedPairId(item ? item.id : null);
-  }, []);
-
-  const toggleIgnoreTimestamp = useCallback(() => {
-    setIgnoreTimestamp((prev) => !prev);
   }, []);
 
   const setFolderA = useCallback((name: string, entries: FolderFileEntry[]) => {
@@ -110,8 +102,6 @@ export function useFolderDiff(): UseFolderDiffReturn {
     folderNameB,
     entriesA,
     entriesB,
-    ignoreTimestamp,
-    toggleIgnoreTimestamp,
     hasFolderData,
     folderReport,
     selectedDetailItem,

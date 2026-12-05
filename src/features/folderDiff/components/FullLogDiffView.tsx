@@ -1,68 +1,53 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ChevronDown, ChevronUp, Clock } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Palette } from 'lucide-react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FilterStatsBar,
   type FilterStatCard,
 } from '../../../components/shared/FilterStatsBar';
-import { SearchInput } from '../../../components/shared/SearchInput';
+import { HighlightedText } from '../../../components/shared/HighlightedText';
+import { KeywordSearchBar } from '../../../components/shared/KeywordSearchBar';
 import { createStatusFilterCard } from '../../../components/shared/statusMeta';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
-import { formatLabel } from '../../../utils/format';
+import { useKeywordSearch } from '../../../hooks/useKeywordSearch';
 import type {
   FolderCompareItem,
   FullLogDiffRow,
   InlineDiffSegment,
 } from '../../../types/folder';
+import { formatLabel } from '../../../utils/format';
 
 type LineFilterMode = 'ALL' | 'DIFF' | 'MATCH';
 
 interface FullLogDiffViewProps {
   item: FolderCompareItem;
-  ignoreTimestamp: boolean;
-  onToggleIgnoreTimestamp: () => void;
-}
-
-function renderSegments(
-  rawText: string | null,
-  segments: InlineDiffSegment[] | null,
-) {
-  if (rawText === null) {
-    return null;
-  }
-
-  if (!segments || segments.length === 0) {
-    return rawText === '' ? ' ' : rawText;
-  }
-
-  return segments.map((seg, idx) =>
-    seg.changed ? (
-      <mark key={idx} className={THEME.diff.fullLog.modifiedToken}>
-        {seg.text}
-      </mark>
-    ) : (
-      <span key={idx}>{seg.text}</span>
-    ),
-  );
 }
 
 function getSideStyles(
   row: FullLogDiffRow,
   side: 'left' | 'right',
+  showDiffColors: boolean,
 ): { gutterClass: string; cellClass: string } {
   const palette = THEME.diff.fullLog;
 
+  if (
+    (row.status === 'ONLY_A' && side === 'right') ||
+    (row.status === 'ONLY_B' && side === 'left')
+  ) {
+    return { gutterClass: palette.emptyCell, cellClass: palette.emptyCell };
+  }
+
+  if (!showDiffColors) {
+    return { gutterClass: palette.sameGutter, cellClass: palette.sameCell };
+  }
+
   if (row.status === 'ONLY_A') {
-    return side === 'left'
-      ? { gutterClass: palette.onlyAGutter, cellClass: palette.onlyARow }
-      : { gutterClass: palette.emptyCell, cellClass: palette.emptyCell };
+    return { gutterClass: palette.onlyAGutter, cellClass: palette.onlyARow };
   }
 
   if (row.status === 'ONLY_B') {
-    return side === 'right'
-      ? { gutterClass: palette.onlyBGutter, cellClass: palette.onlyBRow }
-      : { gutterClass: palette.emptyCell, cellClass: palette.emptyCell };
+    return { gutterClass: palette.onlyBGutter, cellClass: palette.onlyBRow };
   }
 
   if (row.status === 'MODIFIED') {
@@ -72,37 +57,111 @@ function getSideStyles(
   return { gutterClass: palette.sameGutter, cellClass: palette.sameCell };
 }
 
-export function FullLogDiffView({
-  item,
-  ignoreTimestamp,
-  onToggleIgnoreTimestamp,
-}: FullLogDiffViewProps) {
+function inspectLogRowKeyword(row: FullLogDiffRow, trimmedKeyword: string) {
+  const lowerQuery = trimmedKeyword.toLowerCase();
+  return {
+    id: row.index,
+    hasLeft: row.rawTextA ? row.rawTextA.toLowerCase().includes(lowerQuery) : false,
+    hasRight: row.rawTextB ? row.rawTextB.toLowerCase().includes(lowerQuery) : false,
+  };
+}
+
+interface LogPaneHeaderProps {
+  dotClass: string;
+  label: string;
+  fileName?: string;
+  lineCount: number;
+  className?: string;
+}
+
+function LogPaneHeader({
+  dotClass,
+  label,
+  fileName,
+  lineCount,
+  className = '',
+}: LogPaneHeaderProps) {
+  return (
+    <div className={`flex min-w-0 items-center justify-between gap-2 px-3 py-2 ${className}`}>
+      <div className="flex min-w-0 items-center gap-2">
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
+        <span className={`${THEME.typography.sectionTitle} truncate`}>{label}</span>
+        {fileName && (
+          <span
+            className={`truncate ${THEME.typography.codeCompact} text-slate-500`}
+            title={fileName}
+          >
+            {fileName}
+          </span>
+        )}
+      </div>
+      <span className={`shrink-0 ${THEME.typography.codeCompact} text-slate-500`}>
+        {formatLabel(LABELS.fullLogDiff.lineCountTemplate, {
+          count: lineCount.toLocaleString(),
+        })}
+      </span>
+    </div>
+  );
+}
+
+interface LogLineCellProps {
+  lineNumber: number | null;
+  text: string | null;
+  segments: InlineDiffSegment[] | null;
+  style: { gutterClass: string; cellClass: string };
+  keyword: string;
+  showDiffColors: boolean;
+  className?: string;
+}
+
+function LogLineCell({
+  lineNumber,
+  text,
+  segments,
+  style,
+  keyword,
+  showDiffColors,
+  className = '',
+}: LogLineCellProps) {
+  return (
+    <div className={`flex min-w-0 ${className}`}>
+      <div
+        className={`w-13 shrink-0 border-r border-slate-200/80 px-2 py-0.5 text-right tabular-nums select-none ${THEME.typography.codeCompact} ${style.gutterClass}`}
+      >
+        {lineNumber ?? ''}
+      </div>
+      <div
+        className={`min-w-0 flex-1 px-2.5 py-0.5 whitespace-pre-wrap break-all ${style.cellClass}`}
+      >
+        <HighlightedText
+          text={text}
+          segments={segments}
+          keyword={keyword}
+          showDiffColors={showDiffColors}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function FullLogDiffView({ item }: FullLogDiffViewProps) {
   const [filterMode, setFilterMode] = useState<LineFilterMode>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [showDiffColors, setShowDiffColors] = useState(true);
   const [activeDiffCursor, setActiveDiffCursor] = useState(-1);
 
   const scrollParentRef = useRef<HTMLDivElement>(null);
 
   const { rows, stats } = item.diffResult;
   const copy = LABELS.fullLogDiff;
-  const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const visibleRows = useMemo(() => {
-    return rows.filter((row) => {
-      if (filterMode === 'DIFF' && row.status === 'SAME') {
-        return false;
-      }
-      if (filterMode === 'MATCH' && row.status !== 'SAME') {
-        return false;
-      }
-      if (!normalizedQuery) {
-        return true;
-      }
-      const inA = row.rawTextA?.toLowerCase().includes(normalizedQuery) ?? false;
-      const inB = row.rawTextB?.toLowerCase().includes(normalizedQuery) ?? false;
-      return inA || inB;
-    });
-  }, [rows, filterMode, normalizedQuery]);
+    if (filterMode === 'ALL') {
+      return rows;
+    }
+    return rows.filter((row) =>
+      filterMode === 'DIFF' ? row.status !== 'SAME' : row.status === 'SAME',
+    );
+  }, [rows, filterMode]);
 
   // TanStack Virtual intentionally returns non-memoizable imperative helpers
   // oxlint-disable-next-line react/incompatible-library
@@ -111,6 +170,19 @@ export function FullLogDiffView({
     getScrollElement: () => scrollParentRef.current,
     estimateSize: () => 25,
     overscan: 20,
+  });
+
+  const handleNavigateToRow = useCallback(
+    (visibleIdx: number) => {
+      rowVirtualizer.scrollToIndex(visibleIdx, { align: 'center' });
+    },
+    [rowVirtualizer],
+  );
+
+  const keywordSearch = useKeywordSearch({
+    items: visibleRows,
+    inspectItem: inspectLogRowKeyword,
+    onNavigate: handleNavigateToRow,
   });
 
   const visibleDiffTargets = useMemo(() => {
@@ -122,6 +194,11 @@ export function FullLogDiffView({
     }
     return targets;
   }, [visibleRows]);
+
+  const activeDiffJumpIndex =
+    activeDiffCursor >= 0 && activeDiffCursor < visibleDiffTargets.length
+      ? visibleDiffTargets[activeDiffCursor].rowIndex
+      : -1;
 
   const jumpToDiff = (direction: 'prev' | 'next') => {
     if (visibleDiffTargets.length === 0) {
@@ -143,10 +220,10 @@ export function FullLogDiffView({
     rowVirtualizer.scrollToIndex(target.visibleIdx, { align: 'center' });
   };
 
-  const handleResetFilters = () => {
+  const handleResetFilterMode = () => {
     setFilterMode('ALL');
-    setSearchQuery('');
     setActiveDiffCursor(-1);
+    keywordSearch.resetCursor();
     scrollParentRef.current?.scrollTo({ top: 0 });
   };
 
@@ -161,11 +238,6 @@ export function FullLogDiffView({
     createStatusFilterCard('MATCH', copy.sameLines, stats.sameCount),
   ];
 
-  const activeJumpIndex =
-    activeDiffCursor >= 0 && activeDiffCursor < visibleDiffTargets.length
-      ? visibleDiffTargets[activeDiffCursor].rowIndex
-      : -1;
-
   return (
     <div className="space-y-3">
       <FilterStatsBar<LineFilterMode>
@@ -174,25 +246,30 @@ export function FullLogDiffView({
         onSelect={(next) => {
           setFilterMode(next);
           setActiveDiffCursor(-1);
+          keywordSearch.resetCursor();
         }}
         gridClassName="grid-cols-1 sm:grid-cols-3"
         leftToolbar={
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={onToggleIgnoreTimestamp}
-              title={LABELS.folderDiff.ignoreTimestampTitle}
+              onClick={() => setShowDiffColors((prev) => !prev)}
+              title={copy.toggleDiffColorsTitle}
               className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1 transition ${THEME.typography.button} ${
-                ignoreTimestamp
+                showDiffColors
                   ? THEME.button.activeFilter
                   : THEME.button.inactiveToggleSubtle
               }`}
             >
-              <Clock className="h-3.5 w-3.5" />
-              {LABELS.folderDiff.ignoreTimestampLabel}
+              <Palette className="h-3.5 w-3.5" />
+              {copy.toggleDiffColorsLabel}
             </button>
 
-            <div className={`flex flex-wrap items-center gap-3 ${THEME.typography.bodySmall} text-slate-600`}>
+            <div
+              className={`flex flex-wrap items-center gap-3 ${THEME.typography.bodySmall} text-slate-600 ${
+                showDiffColors ? '' : 'opacity-50'
+              }`}
+            >
               <span className="inline-flex items-center gap-1">
                 <span className={`h-2 w-2 rounded-full ${THEME.diff.fullLog.modifiedDot}`} />
                 {copy.modifiedLines}: <strong>{stats.modifiedCount.toLocaleString()}</strong>
@@ -209,40 +286,35 @@ export function FullLogDiffView({
           </div>
         }
         rightToolbar={
-          <div className="flex flex-wrap items-center gap-2">
-            {visibleDiffTargets.length > 0 && (
-              <div className="inline-flex items-center rounded-md shadow-2xs">
-                <button
-                  type="button"
-                  onClick={() => jumpToDiff('prev')}
-                  title={copy.prevDiffTitle}
-                  className={`inline-flex cursor-pointer items-center gap-1 px-2 py-1 ${THEME.typography.button} ${THEME.button.exportLeft}`}
-                >
-                  <ChevronUp className="h-3.5 w-3.5" />
-                  {copy.prevDiffLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => jumpToDiff('next')}
-                  title={copy.nextDiffTitle}
-                  className={`inline-flex cursor-pointer items-center gap-1 px-2 py-1 ${THEME.typography.button} ${THEME.button.exportRight}`}
-                >
-                  {copy.nextDiffLabel}
-                  <ChevronDown className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
-
-            <SearchInput
-              value={searchQuery}
-              onChange={(value) => {
-                setSearchQuery(value);
-                setActiveDiffCursor(-1);
-              }}
-              placeholder={copy.searchPlaceholder}
-              className="min-w-[220px] sm:w-64"
-            />
-          </div>
+          visibleDiffTargets.length > 0 ? (
+            <div className="inline-flex items-center rounded-md shadow-2xs">
+              <button
+                type="button"
+                onClick={() => jumpToDiff('prev')}
+                title={copy.prevDiffTitle}
+                className={`inline-flex cursor-pointer items-center gap-1 px-2 py-1 ${THEME.typography.button} ${THEME.button.exportLeft}`}
+              >
+                <ChevronUp className="h-3.5 w-3.5" />
+                {copy.prevDiffLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => jumpToDiff('next')}
+                title={copy.nextDiffTitle}
+                className={`inline-flex cursor-pointer items-center gap-1 px-2 py-1 ${THEME.typography.button} ${THEME.button.exportRight}`}
+              >
+                {copy.nextDiffLabel}
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null
+        }
+        bottomToolbar={
+          <KeywordSearchBar
+            search={keywordSearch}
+            unitLabel={copy.keywordUnit}
+            placeholder={copy.keywordSearchPlaceholder}
+          />
         }
       />
 
@@ -251,65 +323,31 @@ export function FullLogDiffView({
           <div className="min-w-[720px]">
             {/* Sticky Split Pane Header */}
             <div className={`sticky top-0 z-10 grid grid-cols-2 ${THEME.surface.tableStickyHead}`}>
-              <div
-                className={`flex min-w-0 items-center justify-between gap-2 px-3 py-2 ${THEME.border.cellRight}`}
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${THEME.side.left.dot}`} />
-                  <span className={`${THEME.typography.sectionTitle} truncate`}>
-                    {copy.leftPaneHeader}
-                  </span>
-                  {item.leftFile && (
-                    <span
-                      className={`truncate ${THEME.typography.codeCompact} text-slate-500`}
-                      title={item.leftFile.fileName}
-                    >
-                      {item.leftFile.fileName}
-                    </span>
-                  )}
-                </div>
-                <span className={`shrink-0 ${THEME.typography.codeCompact} text-slate-500`}>
-                  {formatLabel(copy.lineCountTemplate, {
-                    count: stats.totalLinesA.toLocaleString(),
-                  })}
-                </span>
-              </div>
-
-              <div className="flex min-w-0 items-center justify-between gap-2 px-3 py-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${THEME.side.right.dot}`} />
-                  <span className={`${THEME.typography.sectionTitle} truncate`}>
-                    {copy.rightPaneHeader}
-                  </span>
-                  {item.rightFile && (
-                    <span
-                      className={`truncate ${THEME.typography.codeCompact} text-slate-500`}
-                      title={item.rightFile.fileName}
-                    >
-                      {item.rightFile.fileName}
-                    </span>
-                  )}
-                </div>
-                <span className={`shrink-0 ${THEME.typography.codeCompact} text-slate-500`}>
-                  {formatLabel(copy.lineCountTemplate, {
-                    count: stats.totalLinesB.toLocaleString(),
-                  })}
-                </span>
-              </div>
+              <LogPaneHeader
+                dotClass={THEME.side.left.dot}
+                label={copy.leftPaneHeader}
+                fileName={item.leftFile?.fileName}
+                lineCount={stats.totalLinesA}
+                className={THEME.border.cellRight}
+              />
+              <LogPaneHeader
+                dotClass={THEME.side.right.dot}
+                label={copy.rightPaneHeader}
+                fileName={item.rightFile?.fileName}
+                lineCount={stats.totalLinesB}
+              />
             </div>
 
             {/* Side-by-Side Full Log Lines */}
             {visibleRows.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
                 <p className={THEME.typography.bodyMuted}>
-                  {filterMode === 'DIFF' && !normalizedQuery
-                    ? copy.emptyMatchedDiff
-                    : copy.emptyFiltered}
+                  {filterMode === 'DIFF' ? copy.emptyMatchedDiff : copy.emptyFiltered}
                 </p>
-                {(filterMode !== 'ALL' || normalizedQuery) && (
+                {filterMode !== 'ALL' && (
                   <button
                     type="button"
-                    onClick={handleResetFilters}
+                    onClick={handleResetFilterMode}
                     className={`cursor-pointer px-3 py-1.5 ${THEME.typography.button} ${THEME.button.secondary}`}
                   >
                     {LABELS.app.actions.resetFilters}
@@ -326,9 +364,16 @@ export function FullLogDiffView({
               >
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const row = visibleRows[virtualRow.index];
-                  const leftStyle = getSideStyles(row, 'left');
-                  const rightStyle = getSideStyles(row, 'right');
-                  const isFocusedDiff = row.index === activeJumpIndex;
+                  const leftStyle = getSideStyles(row, 'left', showDiffColors);
+                  const rightStyle = getSideStyles(row, 'right', showDiffColors);
+                  const isActiveKeywordRow = row.index === keywordSearch.activeMatchRowId;
+                  const isFocusedDiff = row.index === activeDiffJumpIndex;
+
+                  const rowHighlightClass = isActiveKeywordRow
+                    ? THEME.keywordSearch.activeRow
+                    : isFocusedDiff
+                      ? THEME.diff.fullLog.diffFocusRow
+                      : '';
 
                   return (
                     <div
@@ -342,37 +387,25 @@ export function FullLogDiffView({
                         width: '100%',
                         transform: `translateY(${virtualRow.start}px)`,
                       }}
-                      className={`grid grid-cols-2 border-b border-slate-100 ${THEME.typography.codeInline} leading-5 ${
-                        isFocusedDiff ? 'ring-2 ring-slate-900 ring-inset' : ''
-                      }`}
+                      className={`grid grid-cols-2 border-b border-slate-100 ${THEME.typography.codeInline} leading-5 ${rowHighlightClass}`}
                     >
-                      {/* Left Log File A */}
-                      <div className={`flex min-w-0 ${THEME.border.cellRight}`}>
-                        <div
-                          className={`w-13 shrink-0 border-r border-slate-200/80 px-2 py-0.5 text-right tabular-nums select-none ${THEME.typography.codeCompact} ${leftStyle.gutterClass}`}
-                        >
-                          {row.lineNumberA ?? ''}
-                        </div>
-                        <div
-                          className={`min-w-0 flex-1 px-2.5 py-0.5 whitespace-pre-wrap break-all ${leftStyle.cellClass}`}
-                        >
-                          {renderSegments(row.rawTextA, row.segmentsA)}
-                        </div>
-                      </div>
-
-                      {/* Right Log File B */}
-                      <div className="flex min-w-0">
-                        <div
-                          className={`w-13 shrink-0 border-r border-slate-200/80 px-2 py-0.5 text-right tabular-nums select-none ${THEME.typography.codeCompact} ${rightStyle.gutterClass}`}
-                        >
-                          {row.lineNumberB ?? ''}
-                        </div>
-                        <div
-                          className={`min-w-0 flex-1 px-2.5 py-0.5 whitespace-pre-wrap break-all ${rightStyle.cellClass}`}
-                        >
-                          {renderSegments(row.rawTextB, row.segmentsB)}
-                        </div>
-                      </div>
+                      <LogLineCell
+                        lineNumber={row.lineNumberA}
+                        text={row.rawTextA}
+                        segments={row.segmentsA}
+                        style={leftStyle}
+                        keyword={keywordSearch.trimmedKeyword}
+                        showDiffColors={showDiffColors}
+                        className={THEME.border.cellRight}
+                      />
+                      <LogLineCell
+                        lineNumber={row.lineNumberB}
+                        text={row.rawTextB}
+                        segments={row.segmentsB}
+                        style={rightStyle}
+                        keyword={keywordSearch.trimmedKeyword}
+                        showDiffColors={showDiffColors}
+                      />
                     </div>
                   );
                 })}

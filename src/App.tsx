@@ -84,6 +84,7 @@ export function App() {
               onStatusFilterChange={single.setStatusFilter}
               hideNoData={single.hideNoData}
               onHideNoDataChange={single.setHideNoData}
+              keywordSearch={single.keywordSearch}
             />
 
             <DiffTable
@@ -91,6 +92,9 @@ export function App() {
               totalRowsCount={single.mergedRows.length}
               hasInput={hasSingleData}
               onResetFilters={single.resetFilters}
+              trimmedKeyword={single.keywordSearch.trimmedKeyword}
+              activeKeywordRowId={single.keywordSearch.activeMatchRowId}
+              focusRequest={single.focusRequest}
             />
           </>
         ) : (
@@ -110,15 +114,11 @@ export function App() {
             <FolderReportTable
               report={folder.folderReport}
               hasAnyFolder={folder.hasFolderData}
-              ignoreTimestamp={folder.ignoreTimestamp}
-              onToggleIgnoreTimestamp={folder.toggleIgnoreTimestamp}
               onSelectItem={folder.setSelectedDetailItem}
             />
 
             <PairDetailModal
               item={folder.selectedDetailItem}
-              ignoreTimestamp={folder.ignoreTimestamp}
-              onToggleIgnoreTimestamp={folder.toggleIgnoreTimestamp}
               onClose={() => folder.setSelectedDetailItem(null)}
             />
           </>

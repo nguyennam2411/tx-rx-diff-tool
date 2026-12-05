@@ -1,8 +1,52 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { CompareStatus, LogStats, MergedTxRow } from '../../../types/log';
+import type { TableFocusRequest } from '../../../components/shared/DataTableShell';
+import { LABELS } from '../../../config/labels';
+import {
+  useKeywordSearch,
+  type UseKeywordSearchReturn,
+} from '../../../hooks/useKeywordSearch';
+import type {
+  CompareStatus,
+  GroupedTx,
+  LogStats,
+  MergedTxRow,
+} from '../../../types/log';
+import { isEmptyRxPacket } from '../../../utils/hex';
+import { matchesHexKeyword } from '../../../utils/keywordSearch';
 import { groupTransactions, mergeGroupedLogs } from '../core/grouper';
 import { buildMergedRows } from '../core/merger';
 import { parseLog } from '../core/parser';
+
+const NO_DATA_TIMEOUT_SEARCH = LABELS.singleDiff.noDataTimeoutBadge.toLowerCase();
+const NO_DATA_SEARCH = LABELS.singleDiff.noDataBadge.toLowerCase();
+
+function groupMatchesKeyword(group: GroupedTx | null, trimmedKeyword: string): boolean {
+  if (!group) {
+    return false;
+  }
+  const lowerQuery = trimmedKeyword.toLowerCase();
+  return group.variants.some((variant) => {
+    if (matchesHexKeyword(variant.rxFull, trimmedKeyword)) {
+      return true;
+    }
+    if (variant.rxFull === '') {
+      return NO_DATA_TIMEOUT_SEARCH.includes(lowerQuery);
+    }
+    if (isEmptyRxPacket(variant.rxFull)) {
+      return NO_DATA_SEARCH.includes(lowerQuery);
+    }
+    return false;
+  });
+}
+
+function inspectTxRxRowKeyword(row: MergedTxRow, trimmedKeyword: string) {
+  const txMatched = matchesHexKeyword(row.tx, trimmedKeyword);
+  return {
+    id: row.id,
+    hasLeft: (txMatched && row.left !== null) || groupMatchesKeyword(row.left, trimmedKeyword),
+    hasRight: (txMatched && row.right !== null) || groupMatchesKeyword(row.right, trimmedKeyword),
+  };
+}
 
 export interface UseLogDiffReturn {
   leftLogText: string;
@@ -20,6 +64,8 @@ export interface UseLogDiffReturn {
   mergedRows: MergedTxRow[];
   filteredRows: MergedTxRow[];
   stats: LogStats;
+  keywordSearch: UseKeywordSearchReturn;
+  focusRequest: TableFocusRequest | null;
   swapLogs: () => void;
   clearLogs: () => void;
   resetFilters: () => void;
@@ -27,7 +73,7 @@ export interface UseLogDiffReturn {
 
 /**
  * React hook managing raw log inputs, conditional-compare status / no-data filters,
- * and the memoized `parse -> group -> merge -> buildMergedRows` pipeline.
+ * shared keyword search navigation, and the memoized `parse -> group -> merge -> buildMergedRows` pipeline.
  */
 export function useLogDiff(): UseLogDiffReturn {
   const [leftLogText, setLeftLogText] = useState('');
@@ -36,6 +82,7 @@ export function useLogDiff(): UseLogDiffReturn {
   const [rightFileName, setRightFileName] = useState('');
   const [statusFilter, setStatusFilter] = useState<CompareStatus | 'ALL'>('ALL');
   const [hideNoData, setHideNoData] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<TableFocusRequest | null>(null);
 
   const leftTransactions = useMemo(() => parseLog(leftLogText), [leftLogText]);
   const rightTransactions = useMemo(() => parseLog(rightLogText), [rightLogText]);
@@ -123,6 +170,20 @@ export function useLogDiff(): UseLogDiffReturn {
     });
   }, [mergedRows, statusFilter, hideNoData]);
 
+  const handleNavigateToRow = useCallback((visibleIdx: number) => {
+    setFocusRequest((prev) => ({
+      index: visibleIdx,
+      nonce: (prev?.nonce ?? 0) + 1,
+    }));
+  }, []);
+
+  const keywordSearch = useKeywordSearch({
+    items: filteredRows,
+    inspectItem: inspectTxRxRowKeyword,
+    onNavigate: handleNavigateToRow,
+  });
+  const { handleKeywordChange, resetCursor } = keywordSearch;
+
   const swapLogs = useCallback(() => {
     setLeftLogText(rightLogText);
     setRightLogText(leftLogText);
@@ -137,12 +198,16 @@ export function useLogDiff(): UseLogDiffReturn {
     setRightFileName('');
     setStatusFilter('ALL');
     setHideNoData(false);
-  }, []);
+    setFocusRequest(null);
+    handleKeywordChange('');
+  }, [handleKeywordChange]);
 
   const resetFilters = useCallback(() => {
     setStatusFilter('ALL');
     setHideNoData(false);
-  }, []);
+    setFocusRequest(null);
+    resetCursor();
+  }, [resetCursor]);
 
   return {
     leftLogText,
@@ -160,6 +225,8 @@ export function useLogDiff(): UseLogDiffReturn {
     mergedRows,
     filteredRows,
     stats,
+    keywordSearch,
+    focusRequest,
     swapLogs,
     clearLogs,
     resetFilters,

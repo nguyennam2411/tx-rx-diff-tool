@@ -9,17 +9,10 @@ import { FullLogDiffView } from './FullLogDiffView';
 
 interface PairDetailModalProps {
   item: FolderCompareItem | null;
-  ignoreTimestamp: boolean;
-  onToggleIgnoreTimestamp: () => void;
   onClose: () => void;
 }
 
-export function PairDetailModal({
-  item,
-  ignoreTimestamp,
-  onToggleIgnoreTimestamp,
-  onClose,
-}: PairDetailModalProps) {
+export function PairDetailModal({ item, onClose }: PairDetailModalProps) {
   useEffect(() => {
     if (!item) {
       return;
@@ -89,11 +82,7 @@ export function PairDetailModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
-          <FullLogDiffView
-            item={item}
-            ignoreTimestamp={ignoreTimestamp}
-            onToggleIgnoreTimestamp={onToggleIgnoreTimestamp}
-          />
+          <FullLogDiffView item={item} />
         </div>
       </div>
     </div>
