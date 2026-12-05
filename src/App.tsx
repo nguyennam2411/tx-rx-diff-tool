@@ -110,11 +110,15 @@ export function App() {
             <FolderReportTable
               report={folder.folderReport}
               hasAnyFolder={folder.hasFolderData}
+              ignoreTimestamp={folder.ignoreTimestamp}
+              onToggleIgnoreTimestamp={folder.toggleIgnoreTimestamp}
               onSelectItem={folder.setSelectedDetailItem}
             />
 
             <PairDetailModal
               item={folder.selectedDetailItem}
+              ignoreTimestamp={folder.ignoreTimestamp}
+              onToggleIgnoreTimestamp={folder.toggleIgnoreTimestamp}
               onClose={() => folder.setSelectedDetailItem(null)}
             />
           </>

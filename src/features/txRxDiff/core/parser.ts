@@ -1,10 +1,6 @@
+import { PATTERNS } from '../../../config/patterns';
 import type { RawTransaction } from '../../../types/log';
 import { normalizeHex } from '../../../utils/hex';
-
-/**
- * Matches `TX: <hex>` or `RX: <hex>` log lines.
- */
-const INNOVA_LOG_REGEX = /\b(TX|RX)\s*:\s*([0-9a-fA-F]{2,})\b/i;
 
 /**
  * Parse a raw multi-line communication log into sequential TX -> RX transactions.
@@ -24,7 +20,7 @@ export function parseLog(rawLog: string): RawTransaction[] {
   let current: RawTransaction | null = null;
 
   for (let i = 0; i < lines.length; i++) {
-    const match = INNOVA_LOG_REGEX.exec(lines[i]);
+    const match = PATTERNS.txRx.logLineRegex.exec(lines[i]);
     if (!match) {
       continue;
     }

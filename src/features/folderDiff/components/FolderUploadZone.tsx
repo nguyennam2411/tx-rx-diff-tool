@@ -4,6 +4,7 @@ import { DualSidePanel, SidePanelCard } from '../../../components/shared/DualSid
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
 import type { FolderFileEntry } from '../../../types/folder';
+import { formatLabel } from '../../../utils/format';
 import { readFolderFiles } from '../core/fileMatcher';
 
 interface FolderSlotProps {
@@ -50,7 +51,9 @@ function FolderSlot({
       selectedName={folderName || undefined}
       selectedIcon={<FolderOpen className="h-3 w-3 shrink-0 text-slate-400" />}
       emptyStatusText={LABELS.folderDiff.emptyStatus}
-      metaText={LABELS.folderDiff.formatMeta(entries.length)}
+      metaText={formatLabel(LABELS.folderDiff.metaTemplate, {
+        count: entries.length.toLocaleString(),
+      })}
       pickLabel={isLoading ? LABELS.folderDiff.readingFolder : LABELS.folderDiff.pickFolder}
       pickIcon={<FolderOpen className="h-3 w-3" />}
       pickDisabled={isLoading}

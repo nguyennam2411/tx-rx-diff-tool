@@ -3,7 +3,7 @@ import { CopyButton } from '../../../components/shared/CopyButton';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
 import type { ByteDiffPart, GroupedTx, RxVariant } from '../../../types/log';
-import { formatLineNumbers } from '../../../utils/format';
+import { formatLabel, formatLineNumbers } from '../../../utils/format';
 import { isEmptyRxPacket, splitHexBytes } from '../../../utils/hex';
 
 interface RxListCellProps {
@@ -55,7 +55,9 @@ function VariantHeader({ variant, variantNumber, className = '' }: VariantHeader
 
         <span
           className={`${THEME.typography.codeMicro} text-slate-500`}
-          title={`${LABELS.singleDiff.sourceLinesTitle} ${variant.lineNumbers.join(', ')}`}
+          title={formatLabel(LABELS.singleDiff.sourceLinesTemplate, {
+            lines: variant.lineNumbers.join(', '),
+          })}
         >
           {LABELS.singleDiff.linePrefix} {formatLineNumbers(variant.lineNumbers)}
         </span>
@@ -78,7 +80,9 @@ function VariantHeader({ variant, variantNumber, className = '' }: VariantHeader
           <span
             className={`inline-flex items-center px-1.5 py-0.5 font-medium ${THEME.typography.microBadge} ${THEME.badge.multiChunkBadge}`}
           >
-            {variant.rxChunks.length} {LABELS.singleDiff.rxChunkUnit}
+            {formatLabel(LABELS.singleDiff.rxChunkTemplate, {
+              count: variant.rxChunks.length,
+            })}
           </span>
         )}
       </div>
@@ -87,7 +91,9 @@ function VariantHeader({ variant, variantNumber, className = '' }: VariantHeader
         value={variant.rxFull}
         title={
           variantNumber !== undefined
-            ? `${LABELS.singleDiff.copyRxTitle} (#${variantNumber})`
+            ? formatLabel(LABELS.singleDiff.copyRxVariantTitleTemplate, {
+                index: variantNumber,
+              })
             : LABELS.singleDiff.copyRxTitle
         }
       />
@@ -135,8 +141,14 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
               kind: 'removed',
               tooltip:
                 part.status === 'diff'
-                  ? LABELS.singleDiff.byteTooltips.diffLeft(part.index, part.leftByte, part.rightByte)
-                  : LABELS.singleDiff.byteTooltips.onlyLeft(part.index),
+                  ? formatLabel(LABELS.singleDiff.byteTooltips.diffLeft, {
+                      index: part.index,
+                      left: part.leftByte,
+                      right: part.rightByte ?? '',
+                    })
+                  : formatLabel(LABELS.singleDiff.byteTooltips.onlyLeft, {
+                      index: part.index,
+                    }),
             });
           } else {
             tokens.push({ byte: part.leftByte, kind: 'same' });
@@ -145,7 +157,10 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
           tokens.push({
             byte: '--',
             kind: 'missing',
-            tooltip: LABELS.singleDiff.byteTooltips.shorterLeft(part.index, part.rightByte),
+            tooltip: formatLabel(LABELS.singleDiff.byteTooltips.shorterLeft, {
+              index: part.index,
+              right: part.rightByte ?? '',
+            }),
           });
         }
       } else {
@@ -156,8 +171,14 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
               kind: 'added',
               tooltip:
                 part.status === 'diff'
-                  ? LABELS.singleDiff.byteTooltips.diffRight(part.index, part.rightByte, part.leftByte)
-                  : LABELS.singleDiff.byteTooltips.onlyRight(part.index),
+                  ? formatLabel(LABELS.singleDiff.byteTooltips.diffRight, {
+                      index: part.index,
+                      right: part.rightByte,
+                      left: part.leftByte ?? '',
+                    })
+                  : formatLabel(LABELS.singleDiff.byteTooltips.onlyRight, {
+                      index: part.index,
+                    }),
             });
           } else {
             tokens.push({ byte: part.rightByte, kind: 'same' });
@@ -166,7 +187,10 @@ export function RxListCell({ side, group, byteDiff }: RxListCellProps) {
           tokens.push({
             byte: '--',
             kind: 'missing',
-            tooltip: LABELS.singleDiff.byteTooltips.shorterRight(part.index, part.leftByte),
+            tooltip: formatLabel(LABELS.singleDiff.byteTooltips.shorterRight, {
+              index: part.index,
+              left: part.leftByte ?? '',
+            }),
           });
         }
       }

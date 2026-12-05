@@ -1,3 +1,4 @@
+import { LABELS } from '../../../config/labels';
 import type {
   FolderCompareItem,
   FolderReport,
@@ -9,70 +10,17 @@ import {
   getReportTimestamp,
   triggerBrowserDownload,
 } from '../../../utils/exportHelpers';
-import { analyzeLogPair } from './analyzers';
-
-function extractItemReportColumns(item: FolderCompareItem): {
-  versionA: string;
-  versionB: string;
-  errorsA: string;
-  errorsB: string;
-  durationA: string;
-  durationB: string;
-  diffSummary: string;
-} {
-  if (item.detail.kind === 'AUTOTEST') {
-    const l = item.detail.left;
-    const r = item.detail.right;
-    return {
-      versionA: l?.appFwVersion ?? '—',
-      versionB: r?.appFwVersion ?? '—',
-      errorsA: l ? String(l.errors.length) : '—',
-      errorsB: r ? String(r.errors.length) : '—',
-      durationA: l?.durationText ?? '—',
-      durationB: r?.durationText ?? '—',
-      diffSummary:
-        item.diffHighlights.length > 0
-          ? item.diffHighlights.join('; ')
-          : item.summaryText,
-    };
-  }
-
-  if (item.detail.kind === 'TX_RX') {
-    return {
-      versionA: 'TX-RX',
-      versionB: 'TX-RX',
-      errorsA: String(item.detail.stats.diff),
-      errorsB: String(item.detail.stats.multiVariant),
-      durationA: '—',
-      durationB: '—',
-      diffSummary:
-        item.diffHighlights.length > 0
-          ? item.diffHighlights.join('; ')
-          : item.summaryText,
-    };
-  }
-
-  return {
-    versionA: 'General',
-    versionB: 'General',
-    errorsA: String(item.detail.changedLinesCount),
-    errorsB: '—',
-    durationA: '—',
-    durationB: '—',
-    diffSummary:
-      item.diffHighlights.length > 0
-        ? item.diffHighlights.join('; ')
-        : item.summaryText,
-  };
-}
+import { compareFullLogs } from './fullLogDiff';
 
 /**
- * Aggregate matched file pairs into a single `FolderReport` summary object.
+ * Aggregate matched file pairs into a single `FolderReport` summary object
+ * using full-log comparison (no log lines filtered).
  */
 export function buildFolderReport(
   folderNameA: string,
   folderNameB: string,
   pairs: MatchedFilePair[],
+  ignoreTimestamp = true,
 ): FolderReport {
   let matchedCount = 0;
   let diffCount = 0;
@@ -80,9 +28,10 @@ export function buildFolderReport(
   let onlyRightCount = 0;
 
   const items: FolderCompareItem[] = pairs.map((pair) => {
-    const analysis = analyzeLogPair(
+    const analysis = compareFullLogs(
       pair.left?.content ?? null,
       pair.right?.content ?? null,
+      ignoreTimestamp,
     );
 
     switch (analysis.status) {
@@ -108,16 +57,16 @@ export function buildFolderReport(
       leftFile: pair.left,
       rightFile: pair.right,
       status: analysis.status,
-      logKind: analysis.logKind,
       summaryText: analysis.summaryText,
       diffHighlights: analysis.diffHighlights,
-      detail: analysis.detail,
+      diffResult: analysis.diffResult,
     };
   });
 
   return {
     folderNameA,
     folderNameB,
+    ignoreTimestamp,
     totalPairs: items.length,
     matchedCount,
     diffCount,
@@ -128,25 +77,32 @@ export function buildFolderReport(
 }
 
 export function generateFolderMarkdownReport(report: FolderReport): string {
+  const reportCopy = LABELS.reports.folder;
   const lines: string[] = [
-    '# Batch Folder Comparison Report',
+    reportCopy.markdownTitle,
     '',
-    `- **Folder A:** \`${report.folderNameA}\``,
-    `- **Folder B:** \`${report.folderNameB}\``,
-    `- **Tổng cặp / file:** ${report.totalPairs}`,
+    `- **${LABELS.sides.folderA}:** \`${report.folderNameA}\``,
+    `- **${LABELS.sides.folderB}:** \`${report.folderNameB}\``,
+    `- **${reportCopy.ignoreTimestampLabel}** ${report.ignoreTimestamp ? reportCopy.enabled : reportCopy.disabled}`,
+    `- **${reportCopy.totalPairsLabel}** ${report.totalPairs}`,
     `- **MATCH:** ${report.matchedCount}`,
     `- **DIFF:** ${report.diffCount}`,
     `- **ONLY_LEFT:** ${report.onlyLeftCount}`,
     `- **ONLY_RIGHT:** ${report.onlyRightCount}`,
     '',
-    '| # | Status | Vehicle / Sim | VIN | Log Kind | Version A | Version B | Errors A | Errors B | Duration A | Duration B | Tóm tắt sai lệch |',
-    '| ---: | --- | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |',
+    `| # | Status | Vehicle / File Key | VIN | File A | File B | Lines A | Lines B | Modified | Only A | Only B | ${reportCopy.summaryColHeader} |`,
+    '| ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |',
   ];
 
   report.items.forEach((item, idx) => {
-    const cols = extractItemReportColumns(item);
+    const stats = item.diffResult.stats;
+    const summary =
+      item.diffHighlights.length > 0
+        ? item.diffHighlights.join('; ')
+        : item.summaryText;
+
     lines.push(
-      `| ${idx + 1} | ${item.status} | ${escapeMarkdownCell(item.vehicleName)} | ${escapeMarkdownCell(item.vin ?? '—')} | ${item.logKind} | ${escapeMarkdownCell(cols.versionA)} | ${escapeMarkdownCell(cols.versionB)} | ${cols.errorsA} | ${cols.errorsB} | ${escapeMarkdownCell(cols.durationA)} | ${escapeMarkdownCell(cols.durationB)} | ${escapeMarkdownCell(cols.diffSummary)} |`,
+      `| ${idx + 1} | ${item.status} | ${escapeMarkdownCell(item.vehicleName)} | ${escapeMarkdownCell(item.vin ?? LABELS.sides.empty)} | ${escapeMarkdownCell(item.leftFile?.fileName ?? LABELS.sides.empty)} | ${escapeMarkdownCell(item.rightFile?.fileName ?? LABELS.sides.empty)} | ${stats.totalLinesA} | ${stats.totalLinesB} | ${stats.modifiedCount} | ${stats.onlyACount} | ${stats.onlyBCount} | ${escapeMarkdownCell(summary)} |`,
     );
   });
 
@@ -154,42 +110,31 @@ export function generateFolderMarkdownReport(report: FolderReport): string {
 }
 
 export function generateFolderCsvReport(report: FolderReport): string {
-  const headers = [
-    'Index',
-    'Status',
-    'Vehicle / Sim',
-    'VIN',
-    'Log Kind',
-    'File A',
-    'File B',
-    'Version A',
-    'Version B',
-    'Errors A',
-    'Errors B',
-    'Duration A',
-    'Duration B',
-    'Diff Summary',
-  ];
-
-  const csvLines: string[] = [headers.map(escapeCsvCell).join(',')];
+  const reportCopy = LABELS.reports.folder;
+  const csvLines: string[] = [reportCopy.csvHeaders.map(escapeCsvCell).join(',')];
 
   report.items.forEach((item, idx) => {
-    const cols = extractItemReportColumns(item);
+    const stats = item.diffResult.stats;
+    const summary =
+      item.diffHighlights.length > 0
+        ? item.diffHighlights.join('; ')
+        : item.summaryText;
+
     const cells = [
       String(idx + 1),
       item.status,
+      report.ignoreTimestamp ? reportCopy.csvYes : reportCopy.csvNo,
       item.vehicleName,
       item.vin ?? '',
-      item.logKind,
       item.leftFile?.fileName ?? '',
       item.rightFile?.fileName ?? '',
-      cols.versionA,
-      cols.versionB,
-      cols.errorsA,
-      cols.errorsB,
-      cols.durationA,
-      cols.durationB,
-      cols.diffSummary,
+      String(stats.totalLinesA),
+      String(stats.totalLinesB),
+      String(stats.sameCount),
+      String(stats.modifiedCount),
+      String(stats.onlyACount),
+      String(stats.onlyBCount),
+      summary,
     ];
     csvLines.push(cells.map(escapeCsvCell).join(','));
   });

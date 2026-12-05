@@ -1,11 +1,11 @@
 /**
- * Centralized UI text & label dictionary for the entire application.
- * Edit labels, headings, placeholders, and messages here to update all screens at once.
+ * Centralized static UI text & label dictionary for the entire application.
+ * Contains pure string literals and `{placeholder}` templates only.
  */
 export const LABELS = {
   app: {
     logoText: 'LOG',
-    title: 'Log & TX-RX Diff Tool',
+    title: 'Compare Log Tool',
     modeAriaLabel: 'Chế độ làm việc',
     tabs: {
       single: 'So sánh 2 File (TX/RX)',
@@ -13,11 +13,11 @@ export const LABELS = {
     },
     subtitles: {
       single: 'So sánh kết quả RX theo từng cặp TX',
-      folder: 'So sánh hàng loạt 2 thư mục log & xuất báo cáo',
+      folder: 'So sánh theo thư mục log',
     },
     actions: {
       clearAll: 'Xóa tất cả',
-      exportGroupAria: 'Export report',
+      exportGroupAria: 'Xuất báo cáo',
       exportMarkdown: 'Export Markdown',
       exportCsv: 'CSV',
       exportFolderMdTitle: 'Tải báo cáo tổng hợp định dạng Markdown (.md)',
@@ -54,7 +54,7 @@ export const LABELS = {
   statusBadges: {
     MATCH: 'MATCH',
     DIFF: 'DIFF',
-    MULTI_VARIANT: 'ĐA BIẾN THỂ RX',
+    MULTI_VARIANT: 'ĐA RX',
     ONLY_LEFT: 'ONLY LEFT',
     ONLY_RIGHT: 'ONLY RIGHT',
   },
@@ -62,14 +62,12 @@ export const LABELS = {
   filters: {
     allTx: 'Tất cả TX',
     allFiles: 'Tất cả file',
-    allItems: 'Tất cả',
     match: 'Giống nhau (Match)',
     txDiff: 'Khác RX (Diff)',
     multiVariant: 'Đa RX (Multi-RX)',
     onlyLeft: 'Chỉ có bên Trái',
     onlyRight: 'Chỉ có bên Phải',
     folderDiff: 'Có sai lệch (Diff)',
-    detailDiff: 'Chỉ hiện điểm lệch (Diff)',
   },
 
   pagination: {
@@ -78,7 +76,7 @@ export const LABELS = {
     rangeDash: '–',
     prev: 'Trước',
     next: 'Sau',
-    pagePrefix: 'Trang',
+    pageStatusTemplate: 'Trang {page} / {total}',
     defaultEmptyFilter: 'Không có dữ liệu nào khớp với bộ lọc hiện tại.',
   },
 
@@ -91,8 +89,7 @@ export const LABELS = {
     pickFile: 'Chọn file',
     dropMessage: 'Thả file log vào đây để nạp',
     textareaPlaceholder: 'Dán nội dung log hoặc kéo thả file vào đây...',
-    formatMeta: (lines: number, txCount: number, uniqueTxCount: number) =>
-      `${lines.toLocaleString()} dòng · ${txCount.toLocaleString()} TX (${uniqueTxCount} duy nhất)`,
+    metaTemplate: '{lines} dòng · {txCount} TX ({uniqueTxCount} duy nhất)',
     filterHint:
       'Chỉ so sánh byte-by-byte khi cả 2 bên có đúng 1 biến thể RX; nhiều RX được liệt kê đầy đủ',
     hideNoDataTitle:
@@ -101,37 +98,33 @@ export const LABELS = {
     txColumn: 'TX COMMAND',
     rowUnit: 'lệnh TX',
     emptyFilter: 'Không có lệnh TX nào khớp với bộ lọc hiện tại.',
-    emptyInputPrefix: 'Dán nội dung log hoặc kéo thả file',
-    emptyInputSuffix: 'vào 2 khung phía trên để bắt đầu đối chiếu.',
+    emptyInputTitle:
+      'Dán nội dung log hoặc kéo thả file .log / .txt vào 2 khung phía trên để bắt đầu đối chiếu.',
     emptyInputDescription:
-      'Hỗ trợ so sánh byte-by-byte cho cặp đơn biến thể RX và liệt kê đầy đủ đa biến thể RX.',
-    noTxPrefix: 'Không tìm thấy dòng',
-    noTxSuffix: 'nào trong dữ liệu đã nhập.',
+      'Hỗ trợ so sánh byte-by-byte cho cặp đơn RX và liệt kê đầy đủ đa RX.',
+    noTxTitle: 'Không tìm thấy dòng TX: ... nào trong dữ liệu đã nhập.',
     noTxDescription: 'Kiểm tra lại định dạng log đầu vào.',
     copyTxTitle: 'Copy chuỗi hex TX',
     copyRxTitle: 'Copy chuỗi hex RX',
+    copyRxVariantTitleTemplate: 'Copy chuỗi hex RX (#{index})',
     lineAPrefix: 'Line A:',
     lineBPrefix: 'Line B:',
     linePrefix: 'Line:',
-    sourceLinesLeftTitle: 'Dòng gốc Tool A:',
-    sourceLinesRightTitle: 'Dòng gốc Tool B:',
-    sourceLinesTitle: 'Dòng gốc:',
+    sourceLinesLeftTemplate: 'Dòng gốc Tool A: {lines}',
+    sourceLinesRightTemplate: 'Dòng gốc Tool B: {lines}',
+    sourceLinesTemplate: 'Dòng gốc: {lines}',
     noDataTimeoutBadge: 'NO DATA · Timeout',
     noDataBadge: 'NO DATA',
-    rxChunkUnit: 'mảnh RX',
+    rxChunkTemplate: '{count} mảnh RX',
     rxChunkJoinerTitle: 'Ngăn cách mảnh BLE RX',
     emptyRxTitle: 'Tool không gửi lệnh TX này',
     byteTooltips: {
-      diffLeft: (idx: number, left: string, right: string | null) =>
-        `Byte #${idx}: Tool A (${left}) != Tool B (${right ?? ''})`,
-      diffRight: (idx: number, right: string, left: string | null) =>
-        `Byte #${idx}: Tool B (${right}) != Tool A (${left ?? ''})`,
-      onlyLeft: (idx: number) => `Byte #${idx}: Dư ở Tool A`,
-      onlyRight: (idx: number) => `Byte #${idx}: Dư ở Tool B`,
-      shorterLeft: (idx: number, rightByte: string | null) =>
-        `Byte #${idx}: Tool A ngắn hơn (Tool B có ${rightByte ?? ''})`,
-      shorterRight: (idx: number, leftByte: string | null) =>
-        `Byte #${idx}: Tool B ngắn hơn (Tool A có ${leftByte ?? ''})`,
+      diffLeft: 'Byte #{index}: Tool A ({left}) != Tool B ({right})',
+      diffRight: 'Byte #{index}: Tool B ({right}) != Tool A ({left})',
+      onlyLeft: 'Byte #{index}: Dư ở Tool A',
+      onlyRight: 'Byte #{index}: Dư ở Tool B',
+      shorterLeft: 'Byte #{index}: Tool A ngắn hơn (Tool B có {right})',
+      shorterRight: 'Byte #{index}: Tool B ngắn hơn (Tool A có {left})',
     },
   },
 
@@ -139,20 +132,23 @@ export const LABELS = {
     panelCollapse: 'Thu gọn khung chọn folder',
     panelExpand: 'Mở rộng khung chọn folder',
     swapTitle: 'Đổi vị trí Folder A và Folder B',
-    emptyStatus: 'Kéo thả .log/.txt hoặc chọn folder',
+    emptyStatus: 'Kéo thả hoặc chọn folder',
+    defaultFolderName: 'Thư mục đã chọn',
     pickFolder: 'Chọn folder',
     readingFolder: 'Đang đọc...',
     clearFolderTitle: 'Xóa folder này',
     dropMessage: 'Thả các file log vào đây để nạp',
-    dropzoneEmptyHint: 'Bấm "Chọn folder" hoặc kéo thả các file .log/.txt vào đây...',
-    formatMeta: (fileCount: number) => `${fileCount.toLocaleString()} file (.txt, .log)`,
-    filterHint:
-      'Tự động ghép cặp theo tên xe / VIN và nhận diện AutoTest, TX-RX hoặc General log',
+    dropzoneEmptyHint: 'Bấm "Chọn folder" hoặc kéo thả các file/folder vào đây...',
+    metaTemplate: '{count} file (.txt, .log)',
+    filterHint: 'Tự động ghép cặp theo tên xe / VIN và so sánh toàn bộ nội dung log',
+    ignoreTimestampLabel: 'Bỏ qua Timestamp',
+    ignoreTimestampTitle:
+      'Bỏ qua ngày giờ đầu dòng (YYYY-MM-DD HH:mm:ss.SSS, [HH:mm:ss.SSS]) khi so sánh để tránh báo lệch giả',
     searchPlaceholder: 'Tìm tên xe, VIN hoặc tên file...',
     emptyTitle:
       'Chọn Folder A và Folder B hoặc kéo thả file vào 2 khung phía trên để bắt đầu đối chiếu.',
     emptyDescription:
-      'Hỗ trợ tự động nhận diện AutoTest RSPRO log, InnovaSDK TX/RX log và General text log.',
+      'Hỗ trợ so sánh dòng log song song, tự động ghép cặp theo tên xe / VIN và xuất báo cáo tổng hợp.',
     rowUnit: 'cặp file',
     emptyFilter: 'Không có cặp file nào khớp với bộ lọc hiện tại.',
     columns: {
@@ -161,73 +157,76 @@ export const LABELS = {
       detail: 'CHI TIẾT',
     },
     modal: {
-      titlePrefix: 'Chi tiết đối chiếu',
+      titleTemplate: 'Chi tiết đối chiếu {name}',
     },
   },
 
-  detailViews: {
-    autoTest: {
-      filterHint: 'Lọc đồng thời JSON / APP Systems, OEM Module và Workshop Tools',
-      searchPlaceholder: 'Tìm hệ thống / module (VD: EPS, ABS, TPMS)...',
-      diffHighlightsTitle: 'Các điểm sai lệch phát hiện được:',
-      metadataTableTitle: 'Metadata & Compare Sys Lv1',
-      metadataLabelHeader: 'Hạng mục',
-      metadataRows: {
-        appFwVersion: 'App / FW Version',
-        duration: 'Duration',
-        completed: 'Targeted VIN Completed',
-        sysLv1Passed: 'Sys Lv1 Passed',
-        onlyInLog: 'Only in Log',
-        onlyInApp: 'Only in App',
-        yes: 'Yes',
-        no: 'No',
-      },
-      jsonAppCardSuffix: 'JSON / APP Systems',
-      jsonLabel: 'JSON:',
-      appLabel: 'APP:',
-      filteredSystemsEmpty: 'Không có hệ thống khớp bộ lọc',
-      oemTableTitlePrefix: 'Trạng thái từng OEM Module',
-      oemLabelHeader: 'OEM System',
-      oemNoLinesEmpty: 'Không tìm thấy dòng Processing OEM system.',
-      oemFilteredEmpty: 'Không có OEM Module nào khớp với bộ lọc hiện tại.',
-      workshopTableTitlePrefix: 'Workshop Tools',
-      workshopLabelHeader: 'Nhóm',
-      workshopFilteredEmpty: 'Không có mục Workshop Tools nào khớp với bộ lọc hiện tại.',
-      workshopLabels: {
-        routines: 'Routines',
-        resets: 'Resets',
-        relearns: 'Relearns',
-        calibrations: 'Calibrations',
-      },
-      errorTag: '[ERROR]',
-      warningTag: '[WARNING]',
-      noErrorsOrWarnings: 'Không có lỗi / cảnh báo.',
+  fullLogDiff: {
+    allLines: 'Tất cả dòng',
+    sameLines: 'Giống nhau',
+    diffLines: 'Khác biệt (Diff)',
+    modifiedLines: 'Sửa đổi',
+    onlyALines: 'Chỉ có bên A',
+    onlyBLines: 'Chỉ có bên B',
+    searchPlaceholder: 'Tìm nội dung dòng log...',
+    prevDiffTitle: 'Nhảy tới điểm lệch trước',
+    nextDiffTitle: 'Nhảy tới điểm lệch tiếp theo',
+    prevDiffLabel: 'Lệch trước',
+    nextDiffLabel: 'Lệch tiếp',
+    leftPaneHeader: 'File A (Trái)',
+    rightPaneHeader: 'File B (Phải)',
+    emptyMatchedDiff: 'Hai file giống nhau hoàn toàn theo cấu hình so sánh hiện tại.',
+    emptyFiltered: 'Không có dòng log nào khớp với bộ lọc hiện tại.',
+    lineCountTemplate: '{count} dòng',
+    onlySideSummaryTemplate: 'Chỉ có {side} • {count} dòng',
+    highlights: {
+      modifiedTemplate: 'Khác nội dung: {count} dòng',
+      onlyATemplate: 'Chỉ có A: {count} dòng',
+      onlyBTemplate: 'Chỉ có B: {count} dòng',
     },
+    compareMode: {
+      ignoredTimestamp: 'đã bỏ qua timestamp',
+      exactRaw: 'so sánh nguyên mẫu',
+    },
+    summary: {
+      matchedTemplate: 'Giống nhau 100% ({count} dòng • {mode})',
+      diffTemplate: 'Khác {diffCount} vị trí • A: {linesA} dòng / B: {linesB} dòng ({mode})',
+    },
+  },
+
+  reports: {
     txRx: {
-      totalLabel: 'Tổng TX:',
-      matchLabel: 'Match:',
-      diffLabel: 'Diff:',
-      multiLabel: 'Multi-RX:',
-      onlyALabel: 'Only A:',
-      onlyBLabel: 'Only B:',
-      showAllTx: 'Đang lọc TX chưa Match',
-      onlyUnmatchedTx: 'Chỉ hiện TX chưa Match',
+      markdownTitle: '# Báo cáo TX-RX Diff',
+      totalTxLabel: 'Tổng TX:',
+      timeoutEmptyText: '(timeout/empty)',
+      colStatus: 'Status',
+      colTx: 'TX',
     },
-    general: {
-      summaryPrefix: 'Đã loại bỏ timestamp đầu dòng • Tổng A:',
-      summaryMiddle: 'dòng • Tổng B:',
-      summaryDiffLabel: 'dòng • Khác nhau:',
-      summaryLineUnit: 'dòng',
-      showAllLines: 'Hiện tất cả các dòng',
-      onlyChangedLines: 'Chỉ hiện dòng khác biệt',
-      rowUnit: 'dòng',
-      emptyDiff: 'Không có dòng nào khác biệt sau khi loại bỏ timestamp.',
-      columns: {
-        lineA: 'Line A',
-        contentA: 'Nội dung Folder A',
-        lineB: 'Line B',
-        contentB: 'Nội dung Folder B',
-      },
+    folder: {
+      markdownTitle: '# Báo cáo So sánh 2 Folder',
+      ignoreTimestampLabel: 'Bỏ qua Timestamp đầu dòng:',
+      enabled: 'BẬT',
+      disabled: 'TẮT',
+      totalPairsLabel: 'Tổng cặp / file:',
+      summaryColHeader: 'Tóm tắt',
+      csvYes: 'YES',
+      csvNo: 'NO',
+      csvHeaders: [
+        'Index',
+        'Status',
+        'Ignore Timestamp',
+        'Vehicle / File Key',
+        'VIN',
+        'File A',
+        'File B',
+        'Lines A',
+        'Lines B',
+        'Same Lines',
+        'Modified Lines',
+        'Only A Lines',
+        'Only B Lines',
+        'Summary',
+      ],
     },
   },
 } as const;

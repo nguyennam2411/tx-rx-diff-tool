@@ -6,7 +6,7 @@ import { getStatusMeta } from '../../../components/shared/statusMeta';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
 import type { MergedTxRow } from '../../../types/log';
-import { formatLineNumbers } from '../../../utils/format';
+import { formatLabel, formatLineNumbers } from '../../../utils/format';
 import { formatHexBytes } from '../../../utils/hex';
 import { RxListCell } from './RxListCell';
 
@@ -26,14 +26,7 @@ export function DiffTable({
   if (!hasInput) {
     return (
       <EmptyStateCard
-        title={
-          <>
-            {LABELS.singleDiff.emptyInputPrefix}{' '}
-            <code className={`${THEME.typography.codeInline} text-slate-900`}>.log</code> /{' '}
-            <code className={`${THEME.typography.codeInline} text-slate-900`}>.txt</code>{' '}
-            {LABELS.singleDiff.emptyInputSuffix}
-          </>
-        }
+        title={LABELS.singleDiff.emptyInputTitle}
         description={LABELS.singleDiff.emptyInputDescription}
       />
     );
@@ -43,9 +36,7 @@ export function DiffTable({
     return (
       <div className={`px-6 py-10 text-center ${THEME.surface.warningBanner}`}>
         <p className={THEME.typography.warningTitle}>
-          {LABELS.singleDiff.noTxPrefix}{' '}
-          <code className={THEME.typography.codeInline}>TX: ...</code>{' '}
-          {LABELS.singleDiff.noTxSuffix}
+          {LABELS.singleDiff.noTxTitle}
         </p>
         <p className={`mt-1 ${THEME.typography.warningSubtext}`}>
           {LABELS.singleDiff.noTxDescription}
@@ -111,12 +102,20 @@ export function DiffTable({
                     {LABELS.sides.shortA}: x{leftCount} | {LABELS.sides.shortB}: x{rightCount}
                   </span>
                   {row.left && (
-                    <span title={`${LABELS.singleDiff.sourceLinesLeftTitle} ${row.left.lineNumbers.join(', ')}`}>
+                    <span
+                      title={formatLabel(LABELS.singleDiff.sourceLinesLeftTemplate, {
+                        lines: row.left.lineNumbers.join(', '),
+                      })}
+                    >
                       {LABELS.singleDiff.lineAPrefix} {formatLineNumbers(row.left.lineNumbers)}
                     </span>
                   )}
                   {row.right && (
-                    <span title={`${LABELS.singleDiff.sourceLinesRightTitle} ${row.right.lineNumbers.join(', ')}`}>
+                    <span
+                      title={formatLabel(LABELS.singleDiff.sourceLinesRightTemplate, {
+                        lines: row.right.lineNumbers.join(', '),
+                      })}
+                    >
                       {LABELS.singleDiff.lineBPrefix} {formatLineNumbers(row.right.lineNumbers)}
                     </span>
                   )}

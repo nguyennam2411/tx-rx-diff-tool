@@ -1,10 +1,6 @@
+import { LABELS } from '../../../config/labels';
+import { PATTERNS } from '../../../config/patterns';
 import type { FolderFileEntry, MatchedFilePair } from '../../../types/folder';
-
-const SUPPORTED_LOG_EXT_REGEX = /\.(txt|log)$/i;
-const LEADING_DATETIME_REGEX = /^\d{8}_\d{6}_/;
-const PREPARING_APP_REGEX = /Preparing app for\s+([^\r\n]+?)\.json/i;
-const VIN_REGEX =
-  /(?:^|[^A-Za-z0-9])((?=[A-HJ-NPR-Z0-9]{17}(?:$|[^A-Za-z0-9]))(?=.*[A-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17})/;
 
 /**
  * Check whether a file should be included when scanning a folder for logs.
@@ -13,7 +9,7 @@ export function isSupportedLogFile(fileName: string): boolean {
   if (!fileName || fileName.startsWith('.')) {
     return false;
   }
-  return SUPPORTED_LOG_EXT_REGEX.test(fileName);
+  return PATTERNS.fileMatcher.supportedLogExtRegex.test(fileName);
 }
 
 /**
@@ -21,8 +17,8 @@ export function isSupportedLogFile(fileName: string): boolean {
  * and stripping a leading `YYYYMMDD_HHMMSS_` timestamp prefix if present.
  */
 export function extractMatchKey(fileName: string): string {
-  const withoutExt = fileName.replace(SUPPORTED_LOG_EXT_REGEX, '');
-  return withoutExt.replace(LEADING_DATETIME_REGEX, '');
+  const withoutExt = fileName.replace(PATTERNS.fileMatcher.supportedLogExtRegex, '');
+  return withoutExt.replace(PATTERNS.fileMatcher.leadingDatetimeRegex, '');
 }
 
 /**
@@ -32,11 +28,13 @@ export function extractVehicleMetadata(
   matchKey: string,
   content: string,
 ): { vin: string | null; vehicleName: string | null } {
-  const simMatch = PREPARING_APP_REGEX.exec(content);
+  const simMatch = PATTERNS.fileMatcher.preparingAppRegex.exec(content);
   const simName = simMatch ? simMatch[1].trim() : null;
 
-  const vinFromKey = VIN_REGEX.exec(matchKey)?.[1] ?? null;
-  const vinFromContent = vinFromKey ? null : (VIN_REGEX.exec(content)?.[1] ?? null);
+  const vinFromKey = PATTERNS.fileMatcher.vinRegex.exec(matchKey)?.[1] ?? null;
+  const vinFromContent = vinFromKey
+    ? null
+    : (PATTERNS.fileMatcher.vinRegex.exec(content)?.[1] ?? null);
   const vin = vinFromKey ?? vinFromContent;
 
   let vehicleName = simName;
@@ -99,7 +97,7 @@ export async function readFolderFiles(
   );
 
   return {
-    folderName: folderName || 'Selected Folder',
+    folderName: folderName || LABELS.folderDiff.defaultFolderName,
     entries,
   };
 }

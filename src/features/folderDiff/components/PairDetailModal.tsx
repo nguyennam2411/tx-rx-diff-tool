@@ -4,16 +4,22 @@ import { StatusBadge } from '../../../components/shared/StatusBadge';
 import { LABELS } from '../../../config/labels';
 import { THEME } from '../../../config/theme';
 import type { FolderCompareItem } from '../../../types/folder';
-import { AutoTestDetailView } from './details/AutoTestDetailView';
-import { GeneralDetailView } from './details/GeneralDetailView';
-import { TxRxDetailView } from './details/TxRxDetailView';
+import { formatLabel } from '../../../utils/format';
+import { FullLogDiffView } from './FullLogDiffView';
 
 interface PairDetailModalProps {
   item: FolderCompareItem | null;
+  ignoreTimestamp: boolean;
+  onToggleIgnoreTimestamp: () => void;
   onClose: () => void;
 }
 
-export function PairDetailModal({ item, onClose }: PairDetailModalProps) {
+export function PairDetailModal({
+  item,
+  ignoreTimestamp,
+  onToggleIgnoreTimestamp,
+  onClose,
+}: PairDetailModalProps) {
   useEffect(() => {
     if (!item) {
       return;
@@ -39,8 +45,10 @@ export function PairDetailModal({ item, onClose }: PairDetailModalProps) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`${LABELS.folderDiff.modal.titlePrefix} ${item.vehicleName}`}
-        className={`flex max-h-[90vh] w-full flex-col overflow-hidden ${THEME.layout.modalMaxWidth} ${THEME.surface.modalDialog}`}
+        aria-label={formatLabel(LABELS.folderDiff.modal.titleTemplate, {
+          name: item.vehicleName,
+        })}
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden ${THEME.layout.modalMaxWidth} ${THEME.surface.modalDialog}`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className={`flex items-start justify-between gap-3 px-5 py-3.5 ${THEME.surface.modalHeader}`}>
@@ -81,9 +89,11 @@ export function PairDetailModal({ item, onClose }: PairDetailModalProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5">
-          {item.detail.kind === 'AUTOTEST' && <AutoTestDetailView detail={item.detail} />}
-          {item.detail.kind === 'TX_RX' && <TxRxDetailView detail={item.detail} />}
-          {item.detail.kind === 'GENERAL' && <GeneralDetailView detail={item.detail} />}
+          <FullLogDiffView
+            item={item}
+            ignoreTimestamp={ignoreTimestamp}
+            onToggleIgnoreTimestamp={onToggleIgnoreTimestamp}
+          />
         </div>
       </div>
     </div>

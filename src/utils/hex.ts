@@ -1,7 +1,11 @@
+import { PATTERNS } from '../config/patterns';
+
 /**
  * Known empty PassThru RX polling/no-data frame signature (lowercase normalized).
  */
-export const EMPTY_RX_PACKET = 'ea1f0600170200000000';
+export const EMPTY_RX_PACKET = PATTERNS.txRx.emptyRxPacket;
+
+const EMPTY_RX_PACKET_REGEX = new RegExp(`^(${EMPTY_RX_PACKET})+$`);
 
 /**
  * Normalize a hex string by removing all whitespace and converting to lowercase.
@@ -38,7 +42,7 @@ export function isEmptyRxPacket(hex: string): boolean {
   if (!normalized) {
     return true;
   }
-  return /^(ea1f0600170200000000)+$/.test(normalized);
+  return EMPTY_RX_PACKET_REGEX.test(normalized);
 }
 
 /**

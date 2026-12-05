@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { LABELS } from '../../../config/labels';
 import type {
   FolderCompareItem,
   FolderFileEntry,
@@ -12,6 +13,8 @@ export interface UseFolderDiffReturn {
   folderNameB: string;
   entriesA: FolderFileEntry[];
   entriesB: FolderFileEntry[];
+  ignoreTimestamp: boolean;
+  toggleIgnoreTimestamp: () => void;
   hasFolderData: boolean;
   folderReport: FolderReport | null;
   selectedDetailItem: FolderCompareItem | null;
@@ -25,16 +28,16 @@ export interface UseFolderDiffReturn {
 }
 
 /**
- * React hook managing Batch Folder inputs, file matching, report aggregation,
- * and detail modal selection.
+ * React hook managing Batch Folder inputs, file matching, timestamp normalization option,
+ * full-log report aggregation, and detail modal selection.
  */
 export function useFolderDiff(): UseFolderDiffReturn {
   const [folderNameA, setFolderNameA] = useState('');
   const [folderNameB, setFolderNameB] = useState('');
   const [entriesA, setEntriesA] = useState<FolderFileEntry[]>([]);
   const [entriesB, setEntriesB] = useState<FolderFileEntry[]>([]);
-  const [selectedDetailItem, setSelectedDetailItem] =
-    useState<FolderCompareItem | null>(null);
+  const [ignoreTimestamp, setIgnoreTimestamp] = useState(true);
+  const [selectedPairId, setSelectedPairId] = useState<string | null>(null);
 
   const hasFolderData = entriesA.length > 0 || entriesB.length > 0;
 
@@ -44,11 +47,27 @@ export function useFolderDiff(): UseFolderDiffReturn {
     }
     const pairs = matchFolderFiles(entriesA, entriesB);
     return buildFolderReport(
-      folderNameA || 'Folder A',
-      folderNameB || 'Folder B',
+      folderNameA || LABELS.sides.folderA,
+      folderNameB || LABELS.sides.folderB,
       pairs,
+      ignoreTimestamp,
     );
-  }, [hasFolderData, entriesA, entriesB, folderNameA, folderNameB]);
+  }, [hasFolderData, entriesA, entriesB, folderNameA, folderNameB, ignoreTimestamp]);
+
+  const selectedDetailItem = useMemo<FolderCompareItem | null>(() => {
+    if (!selectedPairId || !folderReport) {
+      return null;
+    }
+    return folderReport.items.find((item) => item.id === selectedPairId) ?? null;
+  }, [selectedPairId, folderReport]);
+
+  const setSelectedDetailItem = useCallback((item: FolderCompareItem | null) => {
+    setSelectedPairId(item ? item.id : null);
+  }, []);
+
+  const toggleIgnoreTimestamp = useCallback(() => {
+    setIgnoreTimestamp((prev) => !prev);
+  }, []);
 
   const setFolderA = useCallback((name: string, entries: FolderFileEntry[]) => {
     setFolderNameA(name);
@@ -75,7 +94,7 @@ export function useFolderDiff(): UseFolderDiffReturn {
     setFolderNameB('');
     setEntriesA([]);
     setEntriesB([]);
-    setSelectedDetailItem(null);
+    setSelectedPairId(null);
   }, []);
 
   const swapFolders = useCallback(() => {
@@ -83,7 +102,7 @@ export function useFolderDiff(): UseFolderDiffReturn {
     setFolderNameB(folderNameA);
     setEntriesA(entriesB);
     setEntriesB(entriesA);
-    setSelectedDetailItem(null);
+    setSelectedPairId(null);
   }, [folderNameA, folderNameB, entriesA, entriesB]);
 
   return {
@@ -91,6 +110,8 @@ export function useFolderDiff(): UseFolderDiffReturn {
     folderNameB,
     entriesA,
     entriesB,
+    ignoreTimestamp,
+    toggleIgnoreTimestamp,
     hasFolderData,
     folderReport,
     selectedDetailItem,

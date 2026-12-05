@@ -1,3 +1,4 @@
+import { LABELS } from '../../../config/labels';
 import type { MergedTxRow, RxVariant } from '../../../types/log';
 import {
   escapeCsvCell,
@@ -8,7 +9,7 @@ import {
 
 function formatVariantPayload(variant: RxVariant): string {
   if (variant.rxFull === '') {
-    return '(timeout/empty)';
+    return LABELS.reports.txRx.timeoutEmptyText;
   }
   return variant.rxChunks.length > 1
     ? variant.rxChunks.join(' + ')
@@ -59,23 +60,24 @@ export function generateMarkdownReport(rows: MergedTxRow[]): string {
     }
   }
 
+  const reportCopy = LABELS.reports.txRx;
   const lines: string[] = [
-    '# TX-RX Report',
+    reportCopy.markdownTitle,
     '',
-    `- **Tổng TX:** ${rows.length}`,
+    `- **${reportCopy.totalTxLabel}** ${rows.length}`,
     `- **MATCH:** ${matchCount}`,
     `- **DIFF:** ${diffCount}`,
     `- **MULTI_VARIANT:** ${multiVariantCount}`,
     `- **ONLY_LEFT:** ${onlyLeftCount}`,
     `- **ONLY_RIGHT:** ${onlyRightCount}`,
     '',
-    '| Status | TX | RX — Tool A | RX — Tool B |',
+    `| ${reportCopy.colStatus} | ${reportCopy.colTx} | ${LABELS.sides.toolACol} | ${LABELS.sides.toolBCol} |`,
     '| --- | --- | --- | --- |',
   ];
 
   for (const row of rows) {
-    const leftRx = formatRxSummary(row.left?.variants) || '—';
-    const rightRx = formatRxSummary(row.right?.variants) || '—';
+    const leftRx = formatRxSummary(row.left?.variants) || LABELS.sides.empty;
+    const rightRx = formatRxSummary(row.right?.variants) || LABELS.sides.empty;
 
     lines.push(
       `| ${row.status} | \`${escapeMarkdownCell(row.tx)}\` | \`${escapeMarkdownCell(leftRx)}\` | \`${escapeMarkdownCell(rightRx)}\` |`,
@@ -89,7 +91,13 @@ export function generateMarkdownReport(rows: MergedTxRow[]): string {
  * Build a UTF-8 CSV report string for TX-RX comparisons.
  */
 export function generateCsvReport(rows: MergedTxRow[]): string {
-  const headers = ['Status', 'TX', 'RX — Tool A', 'RX — Tool B'];
+  const reportCopy = LABELS.reports.txRx;
+  const headers = [
+    reportCopy.colStatus,
+    reportCopy.colTx,
+    LABELS.sides.toolACol,
+    LABELS.sides.toolBCol,
+  ];
   const csvLines: string[] = [headers.map(escapeCsvCell).join(',')];
 
   for (const row of rows) {

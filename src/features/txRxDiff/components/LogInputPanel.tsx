@@ -3,7 +3,9 @@ import { useMemo, useRef } from 'react';
 import type { UIEvent } from 'react';
 import { DualSidePanel, SidePanelCard } from '../../../components/shared/DualSidePanel';
 import { LABELS } from '../../../config/labels';
+import { PATTERNS } from '../../../config/patterns';
 import { THEME } from '../../../config/theme';
+import { formatLabel } from '../../../utils/format';
 
 interface SingleLogBoxProps {
   title: string;
@@ -71,10 +73,14 @@ function SingleLogBox({
       emptyStatusText={
         text ? LABELS.singleDiff.pastedStatus : LABELS.singleDiff.emptyStatus
       }
-      metaText={LABELS.singleDiff.formatMeta(lineCount, txCount, uniqueTxCount)}
+      metaText={formatLabel(LABELS.singleDiff.metaTemplate, {
+        lines: lineCount.toLocaleString(),
+        txCount: txCount.toLocaleString(),
+        uniqueTxCount,
+      })}
       pickLabel={LABELS.singleDiff.pickFile}
       pickIcon={<Upload className="h-3 w-3" />}
-      accept=".log,.txt,text/plain"
+      accept={PATTERNS.txRx.inputAccept}
       onSelectFiles={(files) => void handleFiles(files)}
       hasContent={Boolean(text)}
       onClear={() => {

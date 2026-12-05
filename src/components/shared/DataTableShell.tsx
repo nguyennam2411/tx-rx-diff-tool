@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { LABELS } from '../../config/labels';
 import { THEME } from '../../config/theme';
+import { formatLabel } from '../../utils/format';
 
 interface DataTableShellProps<T> {
   items: T[];
@@ -104,7 +105,10 @@ export function DataTableShell<T>({
               {LABELS.pagination.prev}
             </button>
             <span className={`px-2 ${THEME.typography.codeInline} text-slate-700`}>
-              {LABELS.pagination.pagePrefix} {safePage} / {totalPages}
+              {formatLabel(LABELS.pagination.pageStatusTemplate, {
+                page: safePage,
+                total: totalPages,
+              })}
             </span>
             <button
               type="button"
